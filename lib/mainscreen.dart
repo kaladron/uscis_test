@@ -12,17 +12,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:uscis_test/casescreen.dart';
+import 'package:provider/provider.dart';
 import 'package:uscis_test/drawer.dart';
+import 'package:uscis_test/learnscreen.dart';
 import 'package:uscis_test/prefs.dart';
 import 'package:uscis_test/viewscreen.dart';
-import 'package:provider/provider.dart';
-import 'package:uscis_test/learnscreen.dart';
 
 String locationText(String? region, String? district) {
   if (region == null) {
-    return "Location Not Selected";
+    return 'Location Not Selected';
   }
 
   if (district == null) {
@@ -39,66 +39,53 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(final BuildContext context) => Scaffold(
-      appBar: AppBar(
-        title: const Text('US Citizenship Exam Prep'),
+    appBar: AppBar(title: const Text('US Citizenship Exam Prep')),
+    drawer: const DrawerMenu(),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: InkWell(
+            onTap: () {
+              Navigator.pushNamed(context, ViewScreen.routeName);
+            },
+            child: const ListTile(
+              leading: Icon(Icons.pageview),
+              title: Text('Review Questions'),
+              subtitle: Text('Review the 2008 exam questions.'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: InkWell(
+            onTap: () {
+              Navigator.pushNamed(context, LearnScreen.routeName);
+            },
+            child: const ListTile(
+              leading: Icon(Icons.assignment),
+              title: Text('Practice Drills'),
+              subtitle: Text('Improve your knowledge with practice drills.'),
+            ),
+          ),
+        ),
+      ],
+    ),
+    bottomNavigationBar: BottomAppBar(
+      child: Builder(
+        builder: (context) => InkWell(
+          onTap: () => Scaffold.of(context).openDrawer(),
+          child: ListTile(
+            leading: const Icon(Icons.my_location),
+            title: Text(
+              locationText(
+                context.watch<PrefsStorage>().region,
+                context.watch<PrefsStorage>().district,
+              ),
+            ),
+          ),
+        ),
       ),
-      drawer: const DrawerMenu(),
-      body: Column(children: [
-        Expanded(
-          child: GridView.count(crossAxisCount: 2, children: [
-            Card(
-              child: InkWell(
-                onTap: () {
-                  Navigator.pushNamed(context, ViewScreen.routeName);
-                },
-                child: const ListTile(
-                  leading: Icon(Icons.pageview),
-                  title: Text('Review Questions'),
-                  subtitle: Text('Review the exam questions.'),
-                ),
-              ),
-            ),
-            Card(
-              child: InkWell(
-                onTap: () {
-                  Navigator.pushNamed(context, LearnScreen.routeName);
-                },
-                child: const ListTile(
-                  leading: Icon(Icons.assignment),
-                  title: Text('Practice Drills'),
-                  subtitle:
-                      Text('Improve your knowledge with practice drills.'),
-                ),
-              ),
-            ),
-            const Card(
-              child: InkWell(
-                child: ListTile(
-                  leading: Icon(Icons.psychology),
-                  title: Text('Full Test Simulation'),
-                  subtitle: Text('Take a full practice test. (coming soon!)'),
-                ),
-              ),
-            ),
-            Card(
-              child: InkWell(
-                  onTap: () {
-                    Navigator.pushNamed(context, CaseScreen.routeName);
-                  },
-                  child: const ListTile(
-                    leading: Icon(Icons.assignment_ind),
-                    title: Text('USCIS Case Status'),
-                    subtitle: Text('Check the status of your USCIS case.'),
-                  )),
-            ),
-          ]),
-        ),
-      ]),
-      bottomNavigationBar: BottomAppBar(
-        child: ListTile(
-          leading: const Icon(Icons.my_location),
-          title: Text(locationText(context.watch<PrefsStorage>().region,
-              context.read<PrefsStorage>().district)),
-        ),
-      ));
+    ),
+  );
 }

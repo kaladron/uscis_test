@@ -18,7 +18,6 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PrefsStorage extends ChangeNotifier {
-  static const casesKey = 'cases';
   static const rightOnceKey = 'rightonce';
   static const rightTwiceKey = 'righttwice';
   static const masteredKey = 'mastered';
@@ -36,12 +35,11 @@ class PrefsStorage extends ChangeNotifier {
   String? _district;
   final _starredMap = SplayTreeMap<String, bool>();
 
-  late Set<String>? _workingSet;
-  late List<String>? _randomizedQuestions;
+  Set<String>? _workingSet;
+  List<String>? _randomizedQuestions;
   late Set<String> _rightOnce;
   late Set<String> _rightTwice;
   late Set<String> _mastered;
-  late List<String> _cases;
 
   bool get over65Only => _over65Only;
   set over65Only(final bool value) {
@@ -73,25 +71,38 @@ class PrefsStorage extends ChangeNotifier {
   }
 
   Set<String>? get workingSet => _workingSet;
-  set workingSet(final Set<String>? input) => _itToPrefs(input, workingSetKey);
+  set workingSet(final Set<String>? input) {
+    _workingSet = input == null ? null : Set<String>.from(input);
+    _itToPrefs(_workingSet, workingSetKey);
+    notifyListeners();
+  }
 
   List<String>? get randomizedQuestions => _randomizedQuestions;
-  set randomizedQuestions(final List<String>? input) =>
-      _itToPrefs(input, randomizedQuestionsKey);
+  set randomizedQuestions(final List<String>? input) {
+    _randomizedQuestions = input == null ? null : List<String>.from(input);
+    _itToPrefs(_randomizedQuestions, randomizedQuestionsKey);
+    notifyListeners();
+  }
 
   Set<String> get rightOnce => _rightOnce;
-  set rightOnce(final Set<String> input) => _itToPrefs(input, rightOnceKey);
+  set rightOnce(final Set<String> input) {
+    _rightOnce = Set<String>.from(input);
+    _itToPrefs(_rightOnce, rightOnceKey);
+    notifyListeners();
+  }
 
   Set<String> get rightTwice => _rightTwice;
-  set rightTwice(final Set<String> input) => _itToPrefs(input, rightTwiceKey);
+  set rightTwice(final Set<String> input) {
+    _rightTwice = Set<String>.from(input);
+    _itToPrefs(_rightTwice, rightTwiceKey);
+    notifyListeners();
+  }
 
   Set<String> get mastered => _mastered;
-  set mastered(final Set<String> input) => _itToPrefs(input, masteredKey);
-
-  List<String> get cases => _cases;
-  set cases(final List<String> cases) {
-    _cases = cases;
-    _prefs.setStringList(casesKey, cases);
+  set mastered(final Set<String> input) {
+    _mastered = Set<String>.from(input);
+    _itToPrefs(_mastered, masteredKey);
+    notifyListeners();
   }
 
   // Star Handling
@@ -120,6 +131,7 @@ class PrefsStorage extends ChangeNotifier {
     _region = _prefs.getString(regionKey);
     _district = _prefs.getString(districtKey);
 
+    _starredMap.clear();
     final starredList = _prefs.getStringList(starredKey) ?? [];
     for (var i in starredList) {
       _starredMap[i] = true;
@@ -130,7 +142,6 @@ class PrefsStorage extends ChangeNotifier {
     _rightOnce = _prefs.getStringList(rightOnceKey)?.toSet() ?? {};
     _rightTwice = _prefs.getStringList(rightTwiceKey)?.toSet() ?? {};
     _mastered = _prefs.getStringList(masteredKey)?.toSet() ?? {};
-    _cases = _prefs.getStringList(casesKey) ?? [];
   }
 
   void _itToPrefs(final Iterable<String>? input, final String key) {

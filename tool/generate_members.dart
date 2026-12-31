@@ -32,33 +32,30 @@ class Member {
 
   String district;
 
-  Member(
-      {required this.firstName,
-      required this.lastName,
-      required this.district});
+  Member({
+    required this.firstName,
+    required this.lastName,
+    required this.district,
+  });
 
   factory Member.fromJson(Map<String, dynamic> json) => _$MemberFromJson(json);
 
   Map<String, dynamic> toJson() => _$MemberToJson(this);
 }
 
+const sourceUrl = 'https://clerk.house.gov/xml/lists/MemberData.xml';
+
 void main(List<String> args) async {
   var parser = ArgParser();
   parser.addOption('file');
-  parser.addOption('url',
-      defaultsTo: 'http://clerk.house.gov/xml/lists/MemberData.xml');
-
-  // var results = parser.parse(args);
-
-  // print(results.arguments);
+  parser.addOption('url', defaultsTo: sourceUrl);
 
   String contents;
 
   final network = true;
 
   if (network) {
-    contents = await http
-        .read(Uri.parse('http://clerk.house.gov/xml/lists/MemberData.xml'));
+    contents = await http.read(Uri.parse(sourceUrl));
   } else {
     final file = File('MemberData.xml');
     contents = file.readAsStringSync();
@@ -70,11 +67,26 @@ void main(List<String> args) async {
 
   for (var member in document.findAllElements('member')) {
     var memberInfoNode = member.findElements('member-info').first;
-    var firstName = memberInfoNode.findElements('firstname').first.innerText;
-    var lastName = memberInfoNode.findElements('lastname').first.innerText;
-    var state =
-        memberInfoNode.findAllElements('state-fullname').first.innerText;
-    var district = memberInfoNode.findElements('district').first.innerText;
+    var firstName = memberInfoNode
+        .findElements('firstname')
+        .first
+        .innerText
+        .trim();
+    var lastName = memberInfoNode
+        .findElements('lastname')
+        .first
+        .innerText
+        .trim();
+    var state = memberInfoNode
+        .findAllElements('state-fullname')
+        .first
+        .innerText
+        .trim();
+    var district = memberInfoNode
+        .findElements('district')
+        .first
+        .innerText
+        .trim();
 
     var members = states[state];
 
@@ -84,10 +96,16 @@ void main(List<String> args) async {
     }
 
     members.add(
-        Member(firstName: firstName, lastName: lastName, district: district));
+      Member(firstName: firstName, lastName: lastName, district: district),
+    );
   }
 
   var json = jsonEncode(states);
-  final outFile = File('../lib/representatives.json');
+  final outFile = File(
+    Platform.script.resolve('../lib/representatives.json').toFilePath(),
+  );
   outFile.writeAsStringSync(json, flush: true);
+  stdout.writeln(
+    'Wrote representatives for ${states.length} states/territories to ${outFile.path}',
+  );
 }

@@ -1,16 +1,17 @@
 {
     "president": {
         "answers": [
-            "Joseph R. Biden, Jr.",
-            "Joe Biden",
-            "Biden"
+            "Donald J. Trump",
+            "Donald Trump",
+            "Trump"
         ]
     },
     "vice_president": {
         "answers": [
-            "Kamala D. Harris",
-            "Kamala Harris",
-            "Harris"
+            "JD Vance",
+            "J.D. Vance",
+            "James David Vance",
+            "Vance"
         ]
     },
     "number_justices": {
@@ -29,7 +30,7 @@
     },
     "president_party": {
         "answers": [
-            "Democratic (Party)"
+            "Republican (Party)"
         ]
     },
     "speaker_house": {

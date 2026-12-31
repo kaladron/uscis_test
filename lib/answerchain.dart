@@ -103,7 +103,7 @@ class _MultiQuestionWalkerIterator implements Iterator<List<String>?> {
 
   // Calling reversed.toList() makes a copy of the list.
   _MultiQuestionWalkerIterator(this._chain, List<String> answers)
-      : _answers = answers.reversed.toList();
+    : _answers = answers.reversed.toList();
 
   @override
   List<String>? get current => _result;

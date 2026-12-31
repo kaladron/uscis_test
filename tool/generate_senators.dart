@@ -30,10 +30,7 @@ class Senator {
   @JsonKey(name: 'last_name')
   String lastName;
 
-  Senator({
-    required this.firstName,
-    required this.lastName,
-  });
+  Senator({required this.firstName, required this.lastName});
 
   factory Senator.fromJson(Map<String, dynamic> json) =>
       _$SenatorFromJson(json);
@@ -94,24 +91,20 @@ var statesList = <String, String>{
   'WY': 'Wyoming',
 };
 
+const sourceUrl =
+    'https://www.senate.gov/general/contact_information/senators_cfm.xml';
+
 void main(List<String> args) async {
   var parser = ArgParser();
   parser.addOption('file');
-  parser.addOption('url',
-      defaultsTo:
-          'http://www.senate.gov/general/contact_information/senators_cfm.xml');
-
-  // var results = parser.parse(args);
-
-  // print(results.arguments);
+  parser.addOption('url', defaultsTo: sourceUrl);
 
   String contents;
 
   final network = true;
 
   if (network) {
-    contents = await http.read(Uri.parse(
-        'http://www.senate.gov/general/contact_information/senators_cfm.xml'));
+    contents = await http.read(Uri.parse(sourceUrl));
   } else {
     final file = File('senators_cfm.xml');
     contents = file.readAsStringSync();
@@ -122,10 +115,13 @@ void main(List<String> args) async {
   var states = <String, List<Senator>>{};
 
   for (var member in document.findAllElements('member')) {
-    var firstName = member.findElements('first_name').first.innerText;
-    var lastName = member.findElements('last_name').first.innerText;
-    var state =
-        statesList[member.findAllElements('state').first.innerText] ?? 'ERROR';
+    var firstName = member.findElements('first_name').first.innerText.trim();
+    var lastName = member.findElements('last_name').first.innerText.trim();
+    var stateCode = member.findAllElements('state').first.innerText.trim();
+    var state = statesList[stateCode] ?? 'ERROR';
+    if (state == 'ERROR') {
+      throw StateError('Unknown state code in senators XML: $stateCode');
+    }
 
     var members = states[state];
 
@@ -137,7 +133,16 @@ void main(List<String> args) async {
     members.add(Senator(firstName: firstName, lastName: lastName));
   }
 
+  if (states.containsKey('ERROR')) {
+    throw StateError('Encountered ERROR state key in senators output.');
+  }
+
   var json = jsonEncode(states);
-  final outFile = File('../lib/senators.json');
+  final outFile = File(
+    Platform.script.resolve('../lib/senators.json').toFilePath(),
+  );
   outFile.writeAsStringSync(json, flush: true);
+  stdout.writeln(
+    'Wrote senators for ${states.length} states to ${outFile.path}',
+  );
 }

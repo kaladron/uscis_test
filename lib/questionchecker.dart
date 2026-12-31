@@ -63,10 +63,8 @@ class QuestionChecker {
 
       // Check if we've seen the answer before
       // (Lists are never equal so contains doesn't work here)
-      for (var rightAnswer in _rightAnswers) {
-        if (listEquals(rightAnswer, answer)) {
-          continue;
-        }
+      if (_rightAnswers.any((rightAnswer) => listEquals(rightAnswer, answer))) {
+        continue;
       }
 
       // Add the answer to the seen set

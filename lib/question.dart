@@ -87,7 +87,7 @@ class QuestionStorage extends ChangeNotifier {
         case QuestionType.representative:
           answers =
               _representatives[_prefs.region]?[_prefs.district]?.answers ??
-                  [''];
+              [''];
           extraAnswers = [];
           break;
         case QuestionType.governor:
@@ -99,17 +99,24 @@ class QuestionStorage extends ChangeNotifier {
           extraAnswers = question.extraAnswers;
       }
 
-      questions[number] =
-          Question.fromQuestion(question, answers, extraAnswers);
+      questions[number] = Question.fromQuestion(
+        question,
+        answers,
+        extraAnswers,
+      );
     });
 
     return questions;
   }
 
   List<Question> get starredQuestions {
+    final resolvedQuestions = questions;
     var starredQuestions = <Question>[];
-    for (var question in _prefs.starredList) {
-      starredQuestions.add(_questions[question]!);
+    for (var questionId in _prefs.starredList) {
+      final question = resolvedQuestions[questionId];
+      if (question != null) {
+        starredQuestions.add(question);
+      }
     }
     return starredQuestions;
   }
@@ -170,8 +177,8 @@ class UsAnswer {
   final List<String> extraAnswers;
 
   UsAnswer.fromJson(this.key, Map<String, dynamic> record)
-      : answers = record['answers'].cast<String>(),
-        extraAnswers = record['extra_answers']?.cast<String>() ?? [];
+    : answers = record['answers'].cast<String>(),
+      extraAnswers = record['extra_answers']?.cast<String>() ?? [];
 }
 
 @immutable
@@ -179,11 +186,21 @@ class ElectedPerson {
   final String firstName;
   final String lastName;
 
-  List<String> get answers => ['$firstName $lastName', lastName];
+  List<String> get answers {
+    if (firstName.isEmpty && lastName.isEmpty) {
+      return ['Seat is currently vacant'];
+    }
+    final candidates = <String>{
+      '$firstName $lastName',
+      lastName,
+      if (lastName.contains(' ')) lastName.split(' ').last,
+    };
+    return candidates.toList();
+  }
 
   ElectedPerson.fromJson(Map<String, dynamic> record)
-      : firstName = record['first_name'],
-        lastName = record['last_name'];
+    : firstName = record['first_name'],
+      lastName = record['last_name'];
 
   @override
   String toString() {
@@ -192,14 +209,7 @@ class ElectedPerson {
   }
 }
 
-enum QuestionType {
-  none,
-  capital,
-  governor,
-  representative,
-  senator,
-  us,
-}
+enum QuestionType { none, capital, governor, representative, senator, us }
 
 /// The Answer set includes:
 ///  * The official answers in the book.
@@ -226,10 +236,7 @@ class Question {
 
   final _stripParens = RegExp(r'\(.+\)');
 
-  factory Question.fromJson(
-    String number,
-    Map<String, dynamic> record,
-  ) {
+  factory Question.fromJson(String number, Map<String, dynamic> record) {
     var type = QuestionType.none;
 
     String? recordLookup;
@@ -256,30 +263,35 @@ class Question {
     }
 
     return Question._(
-        number,
-        record['question'],
-        record['answers'].cast<String>(),
-        record['extra_answers']?.cast<String>() ?? <String>[],
-        record['over65'] ?? false,
-        record['must_answer'] ?? 1,
-        record['only_extra_answers'] ?? false,
-        type,
-        recordLookup);
+      number,
+      record['question'],
+      record['answers'].cast<String>(),
+      record['extra_answers']?.cast<String>() ?? <String>[],
+      record['over65'] ?? false,
+      record['must_answer'] ?? 1,
+      record['only_extra_answers'] ?? false,
+      type,
+      recordLookup,
+    );
   }
 
   Question._(
-      this.number,
-      this.question,
-      this.answers,
-      this.extraAnswers,
-      this.over65,
-      this.mustAnswer,
-      this.onlyExtraAnswers,
-      this.type,
-      this.recordLookup);
+    this.number,
+    this.question,
+    this.answers,
+    this.extraAnswers,
+    this.over65,
+    this.mustAnswer,
+    this.onlyExtraAnswers,
+    this.type,
+    this.recordLookup,
+  );
 
   factory Question.fromQuestion(
-      Question orig, List<String> answers, List<String> extraAnswers) {
+    Question orig,
+    List<String> answers,
+    List<String> extraAnswers,
+  ) {
     return Question._(
       orig.number,
       orig.question,

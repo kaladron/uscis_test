@@ -193,5 +193,5 @@ final Set<String> stopWords = HashSet.from([
   'won',
   "won't",
   'wouldn',
-  "wouldn't"
+  "wouldn't",
 ]);

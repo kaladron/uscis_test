@@ -68,7 +68,9 @@ void main() {
     test('Test with parens', () {
       final checker = QuestionChecker(questions['95']!);
       expect(
-          checker.checkAnswer('new york harbor'), QuestionStatus.correctOnce);
+        checker.checkAnswer('new york harbor'),
+        QuestionStatus.correctOnce,
+      );
     });
 
     test('Test second answer', () {
@@ -93,8 +95,10 @@ void main() {
 
     test('Test answer with hyphen', () {
       final checker = QuestionChecker(questions['61']!);
-      expect(checker.checkAnswer("because they didn't have self-government"),
-          QuestionStatus.correctOnce);
+      expect(
+        checker.checkAnswer("because they didn't have self-government"),
+        QuestionStatus.correctOnce,
+      );
     });
     test('Test wrong answer', () {
       final checker = QuestionChecker(questions['95']!);

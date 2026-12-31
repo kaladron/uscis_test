@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 // The display screen will just have three icons on the screen:
 // A button to repeat the question

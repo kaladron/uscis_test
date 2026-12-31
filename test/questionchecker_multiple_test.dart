@@ -42,5 +42,15 @@ void main() {
       final checker = QuestionChecker(questions['9']!);
       expect(checker.checkAnswer('life'), QuestionStatus.moreNeeded);
     });
+
+    test('Test Duplicate Answer Does Not Satisfy Multiple', () {
+      final checker = QuestionChecker(questions['9']!);
+      expect(checker.checkAnswer('life life'), QuestionStatus.moreNeeded);
+    });
+
+    test('Test Two Distinct Answers Satisfy Multiple', () {
+      final checker = QuestionChecker(questions['9']!);
+      expect(checker.checkAnswer('life liberty'), QuestionStatus.correctOnce);
+    });
   });
 }

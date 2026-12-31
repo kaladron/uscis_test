@@ -33,8 +33,11 @@ void main() {
       chain.add(['foo', 'quux', 'baz']);
 
       expect(chain.match(['foo'].reversed.toList()), ['foo']);
-      expect(chain.match(['foo', 'bar', 'quux'].reversed.toList()),
-          ['foo', 'bar', 'quux']);
+      expect(chain.match(['foo', 'bar', 'quux'].reversed.toList()), [
+        'foo',
+        'bar',
+        'quux',
+      ]);
 
       expect(chain.match(['foo', 'quux'].reversed.toList()), null);
 
@@ -61,8 +64,13 @@ void main() {
       chain.add(['foo', 'baz', 'baz']);
       chain.add(['foo', 'quux', 'baz']);
 
-      var walker =
-          MultiQuestionWalker(chain, ['foo', 'foo', 'bar', 'baz', 'foo']);
+      var walker = MultiQuestionWalker(chain, [
+        'foo',
+        'foo',
+        'bar',
+        'baz',
+        'foo',
+      ]);
       var results = <List<String>?>[];
       for (var answer in walker) {
         results.add(answer);

@@ -4,5 +4,7 @@ analyzer:
   exclude:
     - tool/**
     - lib/*.g*
+    - build/**
+    - android/**
   errors:
     todo: ignore

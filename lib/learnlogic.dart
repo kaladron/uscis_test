@@ -15,13 +15,15 @@
 import 'dart:collection';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:uscis_test/prefs.dart';
 import 'package:uscis_test/question.dart';
 import 'package:uscis_test/questionchecker.dart';
 
 class LearnLogic extends ChangeNotifier {
+  static const int targetWorkingSetSize = 10;
+
   final PrefsStorage _prefs;
   final _random = Random();
 
@@ -42,7 +44,6 @@ class LearnLogic extends ChangeNotifier {
       UnmodifiableSetView<String>(_mastered);
 
   LearnLogic._(
-    final BuildContext context,
     this._questions,
     this._randomizedQuestions,
     this._workingSet,
@@ -51,107 +52,163 @@ class LearnLogic extends ChangeNotifier {
     this._mastered,
     this._prefs,
   ) {
-    var next = _nextQuestionfromWorkingSet();
-    var question = _questions[next];
-    if (question != null) {
-      _currentQuestion = next;
-      _questionChecker = QuestionChecker(question);
-    }
+    _selectNextQuestion();
   }
 
   /// Initialize local question array
   /// Get from prefs, init and persist if it doesn't exist
   factory LearnLogic(final BuildContext context) {
-    var prefs = context.read<PrefsStorage>();
+    final prefs = context.read<PrefsStorage>();
+    final questions = Map<String, Question>.from(
+      context.read<QuestionStorage>().questions,
+    );
+    final validKeys = questions.keys.toSet();
 
-    // Doing this inline confuses the compiler, it thinks the return type is Object
-    generateRandomizedQuestions() {
-      var tmp = context.read<QuestionStorage>().questions.keys.toList();
-      tmp.shuffle();
-      prefs.randomizedQuestions = tmp;
-      return tmp;
+    final mastered = (prefs.mastered).where(validKeys.contains).toSet();
+    final rightOnce = (prefs.rightOnce)
+        .where((id) => validKeys.contains(id) && !mastered.contains(id))
+        .toSet();
+    final rightTwice = (prefs.rightTwice)
+        .where((id) => validKeys.contains(id) && !mastered.contains(id))
+        .toSet();
+
+    final workingSet = (prefs.workingSet ?? <String>{})
+        .where((id) => validKeys.contains(id) && !mastered.contains(id))
+        .toSet();
+
+    final randomizedQuestions = (prefs.randomizedQuestions ?? <String>[])
+        .where(
+          (id) =>
+              validKeys.contains(id) &&
+              !mastered.contains(id) &&
+              !workingSet.contains(id),
+        )
+        .toSet()
+        .toList();
+
+    // Add any unmastered questions missing from both workingSet and
+    // randomizedQuestions (e.g., after toggling over65Only off or fresh start).
+    final tracked = <String>{
+      ...mastered,
+      ...workingSet,
+      ...randomizedQuestions,
+    };
+    final missing = validKeys.where((id) => !tracked.contains(id)).toList()
+      ..shuffle();
+    randomizedQuestions.addAll(missing);
+
+    while (workingSet.length < targetWorkingSetSize &&
+        randomizedQuestions.isNotEmpty) {
+      workingSet.add(randomizedQuestions.removeLast());
     }
-
-    var randomizedQuestions =
-        prefs.randomizedQuestions ?? generateRandomizedQuestions();
 
     debugPrint('Questions: ${randomizedQuestions.toString()}');
-
-    generateWorkingSet() {
-      var tmp = <String>{};
-      for (var _ in Iterable<int>.generate(10)) {
-        tmp.add(randomizedQuestions.removeLast());
-      }
-      prefs.randomizedQuestions = randomizedQuestions;
-      prefs.workingSet = tmp;
-      return tmp;
-    }
-
-    // TODO(jeffbailey): Add integrity checks to these - no dupes, right number
-    // in working set, etc.
-
-    var workingSet = prefs.workingSet ?? generateWorkingSet();
-
     debugPrint('Working Set: ${workingSet.toString()}');
-
-    var rightOnce = prefs.rightOnce;
     debugPrint('Right Once: ${rightOnce.toString()}');
-
-    var rightTwice = prefs.rightTwice;
     debugPrint('Right Twice: ${rightTwice.toString()}');
-
-    var mastered = prefs.mastered;
     debugPrint('Mastered: ${mastered.toString()}');
 
-    var questions =
-        Map<String, Question>.from(context.read<QuestionStorage>().questions);
+    prefs.randomizedQuestions = randomizedQuestions;
+    prefs.workingSet = workingSet;
+    prefs.rightOnce = rightOnce;
+    prefs.rightTwice = rightTwice;
+    prefs.mastered = mastered;
 
-    return LearnLogic._(context, questions, randomizedQuestions, workingSet,
-        rightOnce, rightTwice, mastered, prefs);
+    return LearnLogic._(
+      questions,
+      randomizedQuestions,
+      workingSet,
+      rightOnce,
+      rightTwice,
+      mastered,
+      prefs,
+    );
   }
 
-  double get progress => _mastered.length / _questions.length;
+  double get progress =>
+      _questions.isEmpty ? 0.0 : _mastered.length / _questions.length;
+
+  bool get isComplete => _currentQuestion == null || _workingSet.isEmpty;
+
+  Question? get currentQuestion =>
+      _currentQuestion != null ? _questions[_currentQuestion] : null;
 
   Question get question => _questions[_currentQuestion]!;
 
-  late QuestionChecker _questionChecker;
+  QuestionChecker? _questionChecker;
 
   String? _currentQuestion;
 
-  String _nextQuestionfromWorkingSet() =>
-      _questions[_workingSet.toList()[_random.nextInt(_workingSet.length)]]!
-          .number;
+  void _selectNextQuestion() {
+    if (_workingSet.isEmpty) {
+      _currentQuestion = null;
+      _questionChecker = null;
+      return;
+    }
+
+    final candidates = _workingSet.toList();
+    final next = candidates[_random.nextInt(candidates.length)];
+    final nextQuestion = _questions[next];
+    if (nextQuestion == null) {
+      _currentQuestion = null;
+      _questionChecker = null;
+      return;
+    }
+
+    _currentQuestion = nextQuestion.number;
+    _questionChecker = QuestionChecker(nextQuestion);
+  }
 
   void nextQuestion() {
-    _currentQuestion = _nextQuestionfromWorkingSet();
+    _selectNextQuestion();
+    notifyListeners();
+  }
 
-    _questionChecker = QuestionChecker(_questions[_currentQuestion]!);
+  void resetProgress() {
+    _mastered.clear();
+    _rightOnce.clear();
+    _rightTwice.clear();
+    _workingSet.clear();
+    _randomizedQuestions = _questions.keys.toList()..shuffle(_random);
+
+    while (_workingSet.length < targetWorkingSetSize &&
+        _randomizedQuestions.isNotEmpty) {
+      _workingSet.add(_randomizedQuestions.removeLast());
+    }
+
+    _prefs.mastered = _mastered;
+    _prefs.rightOnce = _rightOnce;
+    _prefs.rightTwice = _rightTwice;
+    _prefs.workingSet = _workingSet;
+    _prefs.randomizedQuestions = _randomizedQuestions;
+
+    _selectNextQuestion();
     notifyListeners();
   }
 
   // Used for any time that a right answer shouldn't count as "Right",
   // such as if "show answer" is displayed, or a duplicate answer, etc.
   void cancelQuestion() {
-    _questionChecker.cancelled = true;
-    if (_rightOnce.contains(_currentQuestion)) {
-      _rightOnce.remove(_currentQuestion);
+    final checker = _questionChecker;
+    if (checker == null) return;
+    checker.cancelled = true;
+    if (_rightOnce.remove(_currentQuestion)) {
       _prefs.rightOnce = _rightOnce;
     }
-    if (_rightTwice.contains(_currentQuestion)) {
-      _rightTwice.remove(_currentQuestion);
+    if (_rightTwice.remove(_currentQuestion)) {
       _prefs.rightTwice = _rightTwice;
     }
   }
 
   QuestionStatus checkAnswer(final String origAnswer) {
-    var status = _questionChecker.checkAnswer(origAnswer);
-    debugPrint(status.toString());
-
-    // Cope with Dart's null handling limitations
-    var currentQuestion = _currentQuestion;
-    if (currentQuestion == null) {
+    final checker = _questionChecker;
+    final currentQuestion = _currentQuestion;
+    if (checker == null || currentQuestion == null) {
       throw Exception('Current Question is somehow null!');
     }
+
+    var status = checker.checkAnswer(origAnswer);
+    debugPrint(status.toString());
 
     switch (status) {
       case QuestionStatus.correctOnce:

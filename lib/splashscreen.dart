@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:uscis_test/mainscreen.dart';
 
@@ -46,6 +46,9 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return; // Something bad has happened.
     context.read<QuestionStorage>().initState();
     await Navigator.pushNamedAndRemoveUntil(
-        context, MainScreen.routeName, (Route<dynamic> route) => false);
+      context,
+      MainScreen.routeName,
+      (Route<dynamic> route) => false,
+    );
   }
 }

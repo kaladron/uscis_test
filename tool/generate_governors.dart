@@ -15,7 +15,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:args/args.dart';
+import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
 
@@ -29,10 +29,7 @@ class Governor {
   @JsonKey(name: 'last_name')
   String lastName;
 
-  Governor({
-    required this.firstName,
-    required this.lastName,
-  });
+  Governor({required this.firstName, required this.lastName});
 
   factory Governor.fromJson(Map<String, dynamic> json) =>
       _$GovernorFromJson(json);
@@ -40,44 +37,66 @@ class Governor {
   Map<String, dynamic> toJson() => _$GovernorToJson(this);
 }
 
-// state_name
-// first_name
-// last_name
-
 const sourceUrl =
-    'https://raw.githubusercontent.com/OpenGovDataMirror/F_CivilServiceUSA_us-governors/master/us-governors/data/us-governors.json';
+    'https://en.wikipedia.org/w/api.php?action=parse&page=List_of_current_United_States_governors&prop=text&section=1&format=json';
+
+String _cleanCellText(String raw) {
+  return raw
+      .replaceAll(RegExp(r'\([^)]*\)'), '')
+      .replaceAll(RegExp(r'\[\d+\]'), '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
 
 void main(List<String> args) async {
-  var parser = ArgParser();
-  parser.addOption('file');
-  parser.addOption('url', defaultsTo: sourceUrl);
-
-  // var results = parser.parse(args);
-
-  // print(results.arguments);
-
-  String contents;
-
-  final network = true;
-
-  if (network) {
-    contents = await http.read(Uri.parse(sourceUrl));
-  } else {
-    final file = File('us-governors.json');
-    contents = file.readAsStringSync();
+  final response = await http.get(
+    Uri.parse(sourceUrl),
+    headers: {
+      'User-Agent':
+          'uscis_test_app/1.1 (https://github.com/kaladron/uscis_test)',
+    },
+  );
+  if (response.statusCode != 200) {
+    throw HttpException(
+      'Failed to fetch governors: HTTP ${response.statusCode}',
+      uri: Uri.parse(sourceUrl),
+    );
   }
 
-  final document = jsonDecode(contents);
+  final payload = jsonDecode(response.body) as Map<String, dynamic>;
+  final htmlContent =
+      (payload['parse'] as Map<String, dynamic>)['text']['*'] as String;
+  final document = html_parser.parse(htmlContent);
 
-  var states = <String, Governor>{};
-  for (var stGov in document) {
-    states[stGov['state_name']] =
-        Governor(firstName: stGov['first_name'], lastName: stGov['last_name']);
+  final states = <String, Governor>{};
+  for (final row in document.querySelectorAll('tr')) {
+    final cells = row.querySelectorAll('th, td');
+    if (cells.length < 3) continue;
+
+    final stateName = _cleanCellText(cells[0].text);
+    if (stateName.isEmpty || stateName == 'State') continue;
+
+    final fullName = _cleanCellText(cells[2].text);
+    if (fullName.isEmpty) continue;
+
+    final parts = fullName.split(' ');
+    if (parts.length < 2) {
+      throw StateError(
+        'Unexpected governor name format for $stateName: $fullName',
+      );
+    }
+
+    states[stateName] = Governor(
+      firstName: parts.first,
+      lastName: parts.sublist(1).join(' '),
+    );
   }
 
-  // print(states);
+  if (states.length != 50) {
+    throw StateError('Expected 50 governors, parsed ${states.length}.');
+  }
 
-  var json = jsonEncode(states);
-  final outFile = File('../lib/governors.json');
-  outFile.writeAsStringSync(json, flush: true);
+  final outPath = Platform.script.resolve('../lib/governors.json').toFilePath();
+  File(outPath).writeAsStringSync(jsonEncode(states), flush: true);
+  stdout.writeln('Wrote ${states.length} governors to $outPath');
 }

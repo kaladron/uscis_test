@@ -17,6 +17,7 @@
 // Button to clear mastering progress
 // About
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flag/flag.dart';
 import 'package:provider/provider.dart';
@@ -29,63 +30,72 @@ class DrawerMenu extends StatelessWidget {
 
   @override
   Widget build(final BuildContext context) => Drawer(
-        child: ListView(padding: EdgeInsets.zero, children: [
-          const DrawerHeader(
-            decoration: BoxDecoration(
-              color: Colors.blue,
-            ),
-            child: Flag.fromString('us'),
-          ),
-          SwitchListTile(
-            title: const Text('Show only 65+ Questions'),
-            value: context.watch<PrefsStorage>().over65Only,
-            onChanged: (newValue) {
-              context.read<PrefsStorage>().over65Only = newValue;
+    child: ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        const DrawerHeader(
+          decoration: BoxDecoration(color: Colors.blue),
+          child: Flag.fromString('us'),
+        ),
+        SwitchListTile(
+          title: const Text('Show only 65+ Questions'),
+          value: context.watch<PrefsStorage>().over65Only,
+          onChanged: (newValue) {
+            context.read<PrefsStorage>().over65Only = newValue;
+          },
+        ),
+        ListTile(
+          title: const Text('Select Region'),
+          subtitle: DropdownButton(
+            value:
+                context.read<QuestionStorage>().states.contains(
+                  context.watch<PrefsStorage>().region,
+                )
+                ? context.watch<PrefsStorage>().region
+                : null,
+            onChanged: (String? newValue) {
+              context.read<PrefsStorage>().region = newValue;
+              final districts = context.read<QuestionStorage>().districts;
+              context.read<PrefsStorage>().district = districts.isNotEmpty
+                  ? districts.first
+                  : null;
             },
+            items: context
+                .read<QuestionStorage>()
+                .states
+                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                .toList(),
           ),
-          ListTile(
-              title: const Text('Select Region'),
-              subtitle: DropdownButton(
-                value: context.watch<PrefsStorage>().region,
-                onChanged: (String? newValue) {
-                  context.read<PrefsStorage>().region = newValue;
-                  context.read<PrefsStorage>().district =
-                      context.read<QuestionStorage>().districts[0];
-                },
-                items: context
-                    .read<QuestionStorage>()
-                    .states
-                    .map((e) => DropdownMenuItem(
-                          value: e,
-                          child: Text(e),
-                        ))
-                    .toList(),
-              )),
-          ListTile(
-              title: const Text('Select District'),
-              subtitle: DropdownButton(
-                value: context.watch<PrefsStorage>().district,
-                onChanged: (String? newValue) {
-                  context.read<PrefsStorage>().district = newValue;
-                },
-                items: context
-                    .read<QuestionStorage>()
-                    .districts
-                    .map((e) => DropdownMenuItem(
-                          value: e,
-                          child: Text(e),
-                        ))
-                    .toList(),
-              )),
-          AboutListTile(
-            applicationName: 'US Citizenship Test',
-            aboutBoxChildren: [
-              Html(
-                data:
-                    'Icons made by <a href="https://www.flaticon.com/authors/freepik" title="Freepik">Freepik</a> from <a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>',
-              )
-            ],
+        ),
+        ListTile(
+          title: const Text('Select District'),
+          subtitle: DropdownButton(
+            value:
+                context.read<QuestionStorage>().districts.contains(
+                  context.watch<PrefsStorage>().district,
+                )
+                ? context.watch<PrefsStorage>().district
+                : null,
+            onChanged: (String? newValue) {
+              context.read<PrefsStorage>().district = newValue;
+            },
+            items: context
+                .read<QuestionStorage>()
+                .districts
+                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                .toList(),
           ),
-        ]),
-      );
+        ),
+        AboutListTile(
+          applicationName: 'US Citizenship Test',
+          aboutBoxChildren: [
+            Html(
+              data:
+                  'Icons made by <a href="https://www.flaticon.com/authors/freepik" title="Freepik">Freepik</a> from <a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>',
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
