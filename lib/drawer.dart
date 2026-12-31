@@ -23,7 +23,6 @@ import 'package:flag/flag.dart';
 import 'package:provider/provider.dart';
 import 'package:uscis_test/prefs.dart';
 import 'package:uscis_test/question.dart';
-import 'package:flutter_html/flutter_html.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
@@ -88,10 +87,9 @@ class DrawerMenu extends StatelessWidget {
         ),
         AboutListTile(
           applicationName: 'US Citizenship Test',
-          aboutBoxChildren: [
-            Html(
-              data:
-                  'Icons made by <a href="https://www.flaticon.com/authors/freepik" title="Freepik">Freepik</a> from <a href="https://www.flaticon.com/" title="Flaticon">www.flaticon.com</a>',
+          aboutBoxChildren: const [
+            Text(
+              'Icons made by Freepik (https://www.flaticon.com/authors/freepik) from www.flaticon.com',
             ),
           ],
         ),
