@@ -69,6 +69,15 @@ class MainScreen extends StatelessWidget {
             ),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.only(top: 16, left: 4, right: 4),
+          child: Text(
+            'Independent study tool — not affiliated with USCIS or the U.S. '
+            'government. Official materials: uscis.gov',
+            style: Theme.of(context).textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
+        ),
       ],
     ),
     bottomNavigationBar: BottomAppBar(

@@ -89,6 +89,20 @@ class DrawerMenu extends StatelessWidget {
           applicationName: 'US Citizenship Test',
           aboutBoxChildren: const [
             Text(
+              'Disclaimer: This app is an independent study tool and is not '
+              'affiliated with, endorsed by, or representing U.S. Citizenship '
+              'and Immigration Services (USCIS) or the U.S. government.',
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Official study materials and government sources:\n'
+              '• USCIS Civics Test & Updates: '
+              'https://www.uscis.gov/citizenship/find-study-materials-and-resources\n'
+              '• U.S. House of Representatives: https://clerk.house.gov\n'
+              '• U.S. Senate: https://www.senate.gov',
+            ),
+            SizedBox(height: 12),
+            Text(
               'Icons made by Freepik (https://www.flaticon.com/authors/freepik) from www.flaticon.com',
             ),
           ],
