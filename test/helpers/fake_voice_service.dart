@@ -65,6 +65,9 @@ class FakeVoiceService implements VoiceService {
   Future<void> stopListening() async {
     stopListeningCount++;
     _listening = false;
+    _onResult = null;
+    _onStatus = null;
+    _onError = null;
   }
 
   @override
