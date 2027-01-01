@@ -104,9 +104,170 @@ void main() {
       final checker = QuestionChecker(questions['95']!);
       expect(checker.checkAnswer('san fransisco'), QuestionStatus.incorrect);
     });
-    test('Test fuzzy answer', () {
+    test('Test fuzzy answer on word >= 4 chars', () {
+      final checker = QuestionChecker(questions['95']!);
+      expect(
+        checker.checkAnswer('new york harber'),
+        QuestionStatus.correctOnce,
+      );
+    });
+
+    test('rejects fuzzy corruption of short number word', () {
       final checker = QuestionChecker(questions['19']!);
-      expect(checker.checkAnswer('sex'), QuestionStatus.correctOnce);
+      expect(checker.checkAnswer('sex'), QuestionStatus.incorrect);
+    });
+
+    test('strips pure verbal hesitations only, never preambles', () {
+      expect(
+        QuestionChecker(questions['95']!).checkAnswer('um new york'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(questions['95']!).checkAnswer('uh liberty island'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(questions['19']!).checkAnswer('uhm 6'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(questions['95']!).checkAnswer('I think new york'),
+        QuestionStatus.incorrect,
+      );
+      expect(
+        QuestionChecker(
+          questions['95']!,
+        ).checkAnswer('the answer is liberty island'),
+        QuestionStatus.incorrect,
+      );
+    });
+
+    test('preserves negations and rejects factually inverted answers', () {
+      final q61 = QuestionChecker(questions['61']!);
+      expect(
+        q61.checkAnswer('because they had self-government'),
+        QuestionStatus.incorrect,
+      );
+
+      final q12 = Question.fromJson('12', {
+        'question': 'What is the "rule of law"?',
+        'answers': ['No one is above the law.'],
+      });
+      expect(
+        QuestionChecker(q12).checkAnswer('No one is above the law'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q12).checkAnswer('one is above the law'),
+        QuestionStatus.incorrect,
+      );
+
+      final q43Dc = Question.fromJson('43', {
+        'question': 'Who is the Governor of your state now?',
+        'answers': ['D.C. does not have a Governor'],
+      });
+      expect(
+        QuestionChecker(q43Dc).checkAnswer('D.C. does not have a Governor'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q43Dc).checkAnswer('D.C. has a Governor'),
+        QuestionStatus.incorrect,
+      );
+    });
+
+    test('strips parentheticals non-greedily on multi-paren answers', () {
+      final q48 = Question.fromJson('48', {
+        'question': 'Age to vote?',
+        'answers': ['Citizens eighteen (18) and older (can vote).'],
+      });
+      expect(
+        QuestionChecker(q48).checkAnswer('Citizens 18 and older'),
+        QuestionStatus.correctOnce,
+      );
+
+      final q53 = Question.fromJson('53', {
+        'question': 'Promise?',
+        'answers': ['serve (do important work for) the nation (if needed)'],
+      });
+      expect(
+        QuestionChecker(q53).checkAnswer('serve the nation'),
+        QuestionStatus.correctOnce,
+      );
+
+      final q57 = Question.fromJson('57', {
+        'question': 'Selective Service?',
+        'answers': ['between eighteen (18) and twenty-six (26)'],
+      });
+      expect(
+        QuestionChecker(q57).checkAnswer('between 18 and 26'),
+        QuestionStatus.correctOnce,
+      );
+    });
+
+    test('matches canonical number, year, ordinal, and Roman equivalents', () {
+      final q7 = Question.fromJson('7', {
+        'question': 'How many amendments?',
+        'answers': ['twenty-seven (27)'],
+      });
+      expect(QuestionChecker(q7).checkAnswer('27'), QuestionStatus.correctOnce);
+
+      final q21 = Question.fromJson('21', {
+        'question': 'Voting members?',
+        'answers': ['four hundred thirty-five (435)'],
+      });
+      expect(
+        QuestionChecker(q21).checkAnswer('435'),
+        QuestionStatus.correctOnce,
+      );
+
+      final q66 = Question.fromJson('66', {
+        'question': 'When was the Constitution written?',
+        'answers': ['1787'],
+      });
+      expect(
+        QuestionChecker(q66).checkAnswer('seventeen eighty-seven'),
+        QuestionStatus.correctOnce,
+      );
+
+      final q99 = Question.fromJson('99', {
+        'question': 'When is Independence Day?',
+        'answers': ['July 4'],
+      });
+      expect(
+        QuestionChecker(q99).checkAnswer('July fourth'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q99).checkAnswer('July 4th'),
+        QuestionStatus.correctOnce,
+      );
+
+      final q78 = Question.fromJson('78', {
+        'question': 'Wars in the 1900s?',
+        'answers': ['World War I', 'World War II'],
+      });
+      expect(
+        QuestionChecker(q78).checkAnswer('World War 1'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q78).checkAnswer('World War one'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q78).checkAnswer('World War 2'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q78).checkAnswer('World War two'),
+        QuestionStatus.correctOnce,
+      );
+    });
+
+    test('returns cancelled when checker.cancelled is true', () {
+      final checker = QuestionChecker(questions['95']!)..cancelled = true;
+      expect(checker.checkAnswer('liberty island'), QuestionStatus.cancelled);
     });
   });
 }

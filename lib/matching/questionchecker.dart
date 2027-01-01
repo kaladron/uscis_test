@@ -14,9 +14,12 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:stemmer/stemmer.dart';
-import 'package:uscis_test/matching/answerchain.dart';
 import 'package:uscis_test/data/question.dart';
+import 'package:uscis_test/matching/answerchain.dart';
+import 'package:uscis_test/matching/number_normalizer.dart';
 import 'package:uscis_test/matching/stemmer/stopwords.dart';
+
+const _hesitations = <String>{'um', 'uh', 'uhm'};
 
 enum QuestionStatus {
   cancelled,
@@ -85,17 +88,22 @@ class QuestionChecker {
 
   List<String> getTokens(final String input) {
     // Treat hyphenated words as two words for matching.
-    var answerTokens = <String>[];
-    for (var token in input.split(_splitTokens)) {
-      var newToken = _prepToken(token);
-      if (newToken != null) {
-        answerTokens.add(newToken);
-      }
+    final cleaned = <String>[];
+    for (final raw in input.split(_splitTokens)) {
+      final token = _cleanToken(raw);
+      if (token != null) cleaned.add(token);
     }
-    return answerTokens;
+
+    final normalized = normalizeNumberTokens(cleaned);
+    final tokens = <String>[];
+    for (final token in normalized) {
+      if (_hesitations.contains(token) || stopWords.contains(token)) continue;
+      tokens.add(_stemmer.stem(token));
+    }
+    return tokens;
   }
 
-  String? _prepToken(String token) {
+  String? _cleanToken(String token) {
     // Apostrophes are corrected inside the stemmer, but it doesn't match
     // stopwords.  This way we catch didn't vs didn’t
     // TODO(jeffbailey): This seems like a bug that should be reporting to NLTK.
@@ -104,21 +112,8 @@ class QuestionChecker {
         .replaceAll('\u2018', '\x27')
         .replaceAll('\u201B', '\x27');
 
-    // Strip punctuation
-    token = token.replaceAll(_stripPunctuation, '');
-
-    // Make it lower case
-    token = token.toLowerCase();
-
-    // Filter empty words - sometimes things are just a piece of punctuation.
-    if (token.isEmpty) return null;
-
-    // Remove Stopwords - This should happen as part of stemming.
-    if (stopWords.contains(token)) return null;
-
-    // Stem.
-    token = _stemmer.stem(token);
-
-    return token;
+    // Strip punctuation and lowercase.
+    token = token.replaceAll(_stripPunctuation, '').toLowerCase();
+    return token.isEmpty ? null : token;
   }
 }

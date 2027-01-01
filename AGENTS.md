@@ -20,7 +20,7 @@ Guidance for humans and coding agents working on `uscis_test`.
 
 - `lib/main.dart` — app entrypoint.
 - `lib/data/` — JSON question and officials banks (`2008.json`, `capitals.json`, `data_meta.json`, `governors.json`, `region_overrides.json`, `representatives.json`, `senators.json`, `us.json`), data models & `QuestionStorage` (`question.dart`), and generated `@JsonLiteral` output (`question.g.dart`).
-- `lib/matching/` — answer grading (`answerchain.dart`, `questionchecker.dart`, `stemmer/stopwords.dart`).
+- `lib/matching/` — answer grading (`answerchain.dart`, `number_normalizer.dart`, `questionchecker.dart`, `stemmer/stopwords.dart`).
 - `lib/state/` — preferences and study state machines (`prefs.dart`, `learnlogic.dart`).
 - `lib/services/` — platform abstractions (e.g., voice/STT/TTS).
 - `lib/screens/` — top-level screens (`mainscreen.dart`, `learnscreen.dart`, `viewscreen.dart`, `testscreen.dart`, `splashscreen.dart`).

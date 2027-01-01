@@ -325,7 +325,7 @@ class Question {
   final QuestionType type;
   final String? recordLookup;
 
-  final _stripParens = RegExp(r'\(.+\)');
+  final _stripParens = RegExp(r'\([^)]*\)');
 
   factory Question.fromJson(String number, Map<String, dynamic> record) {
     var type = QuestionType.none;
