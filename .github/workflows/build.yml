@@ -54,5 +54,8 @@ jobs:
           artifact-name: code-coverage-report
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build web
+        run: flutter build web --no-wasm-dry-run
+
       - name: Build app (release appbundle)
         run: flutter build appbundle --release
