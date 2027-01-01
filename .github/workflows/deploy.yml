@@ -135,4 +135,3 @@ jobs:
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           tracks: internal
           whatsNewDirectory: whatsNewDirectory/
-          changesNotSentForReview: true

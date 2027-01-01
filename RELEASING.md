@@ -58,7 +58,7 @@ dart run tool/extract_release_notes.dart < release_notes.md
    gh release create vX.Y.Z --target release/X.Y --title "vX.Y.Z" --notes-file release_notes.md
    ```
 
-4. Publishing the release triggers `.github/workflows/deploy.yml`, which verifies formatting, analysis, complexity, and tests, generates `whatsNewDirectory/whatsnew-en-US`, builds the signed `.aab`, and uploads it to the Play Store **`internal`** track (`changesNotSentForReview: true`).
+4. Publishing the release triggers `.github/workflows/deploy.yml`, which verifies formatting, analysis, complexity, and tests, generates `whatsNewDirectory/whatsnew-en-US`, builds the signed `.aab`, and uploads it to the Play Store **`internal`** track.
 5. Install the build from Play Store **`internal`**, run your on-device smoke checks (including first-tap microphone permission, freshness notice, and `mailto:` reporting), and promote it to **Production** in Play Console.
 
 ## 5. Patching an Active Release Branch (`X.Y.(Z+1)`)
