@@ -19,7 +19,7 @@ Guidance for humans and coding agents working on `uscis_test`.
 ## 3. Repository Layout
 
 - `lib/main.dart` — app entrypoint.
-- `lib/data/` — JSON question and officials banks (`2008.json`, `capitals.json`, `governors.json`, `representatives.json`, `senators.json`, `us.json`), data models & `QuestionStorage` (`question.dart`), and generated `@JsonLiteral` output (`question.g.dart`).
+- `lib/data/` — JSON question and officials banks (`2008.json`, `capitals.json`, `governors.json`, `region_overrides.json`, `representatives.json`, `senators.json`, `us.json`), data models & `QuestionStorage` (`question.dart`), and generated `@JsonLiteral` output (`question.g.dart`).
 - `lib/matching/` — answer grading (`answerchain.dart`, `questionchecker.dart`, `stemmer/stopwords.dart`).
 - `lib/state/` — preferences and study state machines (`prefs.dart`, `learnlogic.dart`).
 - `lib/services/` — platform abstractions (e.g., voice/STT/TTS).

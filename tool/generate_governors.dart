@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
@@ -37,8 +38,8 @@ class Governor {
   Map<String, dynamic> toJson() => _$GovernorToJson(this);
 }
 
-const sourceUrl =
-    'https://en.wikipedia.org/w/api.php?action=parse&page=List_of_current_United_States_governors&prop=text&section=1&format=json';
+String _sectionUrl(int section) =>
+    'https://en.wikipedia.org/w/api.php?action=parse&page=List_of_current_United_States_governors&prop=text&section=$section&format=json';
 
 String _cleanCellText(String raw) {
   return raw
@@ -48,9 +49,17 @@ String _cleanCellText(String raw) {
       .trim();
 }
 
-void main(List<String> args) async {
+String _normalizeRegionName(String raw) {
+  if (raw == 'U.S. Virgin Islands' || raw == 'United States Virgin Islands') {
+    return 'US Virgin Islands';
+  }
+  return raw;
+}
+
+Future<Map<String, Governor>> _fetchSection(int section) async {
+  final url = _sectionUrl(section);
   final response = await http.get(
-    Uri.parse(sourceUrl),
+    Uri.parse(url),
     headers: {
       'User-Agent':
           'uscis_test_app/1.1 (https://github.com/kaladron/uscis_test)',
@@ -58,8 +67,8 @@ void main(List<String> args) async {
   );
   if (response.statusCode != 200) {
     throw HttpException(
-      'Failed to fetch governors: HTTP ${response.statusCode}',
-      uri: Uri.parse(sourceUrl),
+      'Failed to fetch governors section $section: HTTP ${response.statusCode}',
+      uri: Uri.parse(url),
     );
   }
 
@@ -68,13 +77,17 @@ void main(List<String> args) async {
       (payload['parse'] as Map<String, dynamic>)['text']['*'] as String;
   final document = html_parser.parse(htmlContent);
 
-  final states = <String, Governor>{};
+  final entries = <String, Governor>{};
   for (final row in document.querySelectorAll('tr')) {
     final cells = row.querySelectorAll('th, td');
     if (cells.length < 3) continue;
 
-    final stateName = _cleanCellText(cells[0].text);
-    if (stateName.isEmpty || stateName == 'State') continue;
+    final regionName = _normalizeRegionName(_cleanCellText(cells[0].text));
+    if (regionName.isEmpty ||
+        regionName == 'State' ||
+        regionName == 'Territory') {
+      continue;
+    }
 
     final fullName = _cleanCellText(cells[2].text);
     if (fullName.isEmpty) continue;
@@ -82,23 +95,34 @@ void main(List<String> args) async {
     final parts = fullName.split(' ');
     if (parts.length < 2) {
       throw StateError(
-        'Unexpected governor name format for $stateName: $fullName',
+        'Unexpected governor name format for $regionName: $fullName',
       );
     }
 
-    states[stateName] = Governor(
+    entries[regionName] = Governor(
       firstName: parts.first,
       lastName: parts.sublist(1).join(' '),
     );
   }
 
-  if (states.length != 50) {
-    throw StateError('Expected 50 governors, parsed ${states.length}.');
+  return entries;
+}
+
+void main(List<String> args) async {
+  final governors = SplayTreeMap<String, Governor>();
+  governors.addAll(await _fetchSection(1));
+  governors.addAll(await _fetchSection(2));
+
+  if (governors.length != 55) {
+    throw StateError(
+      'Expected 55 governors (50 states + 5 territories), parsed ${governors.length}.',
+    );
   }
 
   final outPath = Platform.script
       .resolve('../lib/data/governors.json')
       .toFilePath();
-  File(outPath).writeAsStringSync(jsonEncode(states), flush: true);
-  stdout.writeln('Wrote ${states.length} governors to $outPath');
+  final encoded = const JsonEncoder.withIndent('  ').convert(governors);
+  File(outPath).writeAsStringSync('$encoded\n', flush: true);
+  stdout.writeln('Wrote ${governors.length} governors to $outPath');
 }

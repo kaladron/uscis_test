@@ -1,0 +1,183 @@
+{
+  "vacant_representative": {
+    "answers": [
+      "Seat is currently vacant (say \"vacant\" or \"no one\")"
+    ],
+    "extra_answers": [
+      "vacant",
+      "currently vacant",
+      "seat is vacant",
+      "no one",
+      "nobody",
+      "there is none",
+      "none",
+      "no representative"
+    ]
+  },
+  "regions": {
+    "American Samoa": {
+      "senator": {
+        "answers": [
+          "American Samoa has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "American Samoa has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "American Samoa has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    },
+    "District of Columbia": {
+      "capital": {
+        "answers": [
+          "D.C. is not a state and does not have a capital"
+        ],
+        "extra_answers": [
+          "District of Columbia is not a state and does not have a capital",
+          "DC is not a state and does not have a capital",
+          "not a state",
+          "does not have a capital",
+          "no capital",
+          "none"
+        ]
+      },
+      "governor": {
+        "answers": [
+          "D.C. does not have a Governor"
+        ],
+        "extra_answers": [
+          "District of Columbia does not have a Governor",
+          "DC does not have a Governor",
+          "does not have a governor",
+          "no governor",
+          "none"
+        ]
+      },
+      "senator": {
+        "answers": [
+          "D.C. has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "District of Columbia has no U.S. Senators",
+          "D.C. has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "District of Columbia has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    },
+    "Guam": {
+      "senator": {
+        "answers": [
+          "Guam has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "Guam has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "Guam has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    },
+    "Northern Mariana Islands": {
+      "senator": {
+        "answers": [
+          "Northern Mariana Islands has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "Northern Mariana Islands has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "Northern Mariana Islands has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    },
+    "Puerto Rico": {
+      "senator": {
+        "answers": [
+          "Puerto Rico has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "Puerto Rico has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "Puerto Rico has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    },
+    "US Virgin Islands": {
+      "senator": {
+        "answers": [
+          "US Virgin Islands has no U.S. Senators"
+        ],
+        "extra_answers": [
+          "US Virgin Islands has no senators",
+          "has no US senators",
+          "has no senators",
+          "no US senators",
+          "no senators",
+          "does not have senators",
+          "none"
+        ]
+      },
+      "representative_extra_answers": [
+        "US Virgin Islands has no voting Representatives in Congress",
+        "no voting representative",
+        "no voting representatives",
+        "has no voting representatives",
+        "no voting representatives in Congress"
+      ]
+    }
+  }
+}

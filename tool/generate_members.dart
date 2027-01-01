@@ -55,7 +55,14 @@ void main(List<String> args) async {
   final network = true;
 
   if (network) {
-    contents = await http.read(Uri.parse(sourceUrl));
+    final response = await http.get(Uri.parse(sourceUrl));
+    if (response.statusCode != 200) {
+      throw HttpException(
+        'Failed to fetch representatives: HTTP ${response.statusCode}',
+        uri: Uri.parse(sourceUrl),
+      );
+    }
+    contents = utf8.decode(response.bodyBytes);
   } else {
     final file = File('MemberData.xml');
     contents = file.readAsStringSync();
@@ -82,6 +89,9 @@ void main(List<String> args) async {
         .first
         .innerText
         .trim();
+    if (state == 'Virgin Islands') {
+      state = 'US Virgin Islands';
+    }
     var district = memberInfoNode
         .findElements('district')
         .first

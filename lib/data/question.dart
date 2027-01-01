@@ -39,6 +39,11 @@ Map<String, List<Map<String, String>>> get _representativesAnswersRaw =>
 Map<String, List<Map<String, String>>> get _senatorsAnswersRaw =>
     _$_senatorsAnswersRawJsonLiteral;
 
+@JsonLiteral('region_overrides.json', asConst: true)
+Map get _regionOverridesRaw => _$_regionOverridesRawJsonLiteral;
+
+const _nameSuffixes = <String>{'jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv'};
+
 class QuestionStorage extends ChangeNotifier {
   final PrefsStorage _prefs;
 
@@ -48,6 +53,8 @@ class QuestionStorage extends ChangeNotifier {
   final Map<String, ElectedPerson> _governors = {};
   final Map<String, List<ElectedPerson>> _senators = {};
   final Map<String, Map<String, ElectedPerson>> _representatives = {};
+  final Map<String, RegionOverride> _regionOverrides = {};
+  UsAnswer? _vacantRepresentative;
 
   List<String> get states {
     var states = _capitals.keys.toList();
@@ -82,16 +89,13 @@ class QuestionStorage extends ChangeNotifier {
       case QuestionType.us:
         return _resolveUsAnswers(question.recordLookup);
       case QuestionType.capital:
-        return ([_capitals[_prefs.region] ?? ''], []);
+        return _resolveCapitalAnswers();
       case QuestionType.senator:
-        return (_resolveSenatorAnswers(), []);
+        return _resolveSenatorAnswers();
       case QuestionType.representative:
-        return (
-          _representatives[_prefs.region]?[_prefs.district]?.answers ?? [''],
-          [],
-        );
+        return _resolveRepresentativeAnswers();
       case QuestionType.governor:
-        return (_governors[_prefs.region]?.answers ?? [''], []);
+        return _resolveGovernorAnswers();
       default:
         return (question.answers, question.extraAnswers);
     }
@@ -102,12 +106,46 @@ class QuestionStorage extends ChangeNotifier {
     return (answer?.answers ?? [], answer?.extraAnswers ?? []);
   }
 
-  List<String> _resolveSenatorAnswers() {
+  (List<String>, List<String>) _resolveCapitalAnswers() {
+    final override = _regionOverrides[_prefs.region]?.capital;
+    if (override != null) {
+      return (override.answers, override.extraAnswers);
+    }
+    return ([_capitals[_prefs.region] ?? ''], const []);
+  }
+
+  (List<String>, List<String>) _resolveGovernorAnswers() {
+    final override = _regionOverrides[_prefs.region]?.governor;
+    if (override != null) {
+      return (override.answers, override.extraAnswers);
+    }
+    return (_governors[_prefs.region]?.answers ?? const [''], const []);
+  }
+
+  (List<String>, List<String>) _resolveSenatorAnswers() {
+    final region = _prefs.region;
+    final override = _regionOverrides[region]?.senator;
+    if (override != null) {
+      return (override.answers, override.extraAnswers);
+    }
     final answers = <String>[];
-    for (final senator in _senators[_prefs.region] ?? const []) {
+    for (final senator in _senators[region] ?? const []) {
       answers.addAll(senator.answers);
     }
-    return answers;
+    return (answers, const []);
+  }
+
+  (List<String>, List<String>) _resolveRepresentativeAnswers() {
+    final region = _prefs.region;
+    final rep = _representatives[region]?[_prefs.district];
+    if (rep == null) return (const [''], const []);
+    if (rep.isVacant) {
+      final vacant = _vacantRepresentative;
+      return (vacant?.answers ?? const [], vacant?.extraAnswers ?? const []);
+    }
+    final extraAnswers =
+        _regionOverrides[region]?.representativeExtraAnswers ?? const [];
+    return (rep.answers, extraAnswers);
   }
 
   List<Question> get starredQuestions {
@@ -168,7 +206,44 @@ class QuestionStorage extends ChangeNotifier {
         _senators[key]!.add(ElectedPerson.fromJson(senator));
       }
     });
+
+    _vacantRepresentative = UsAnswer.fromJson(
+      'vacant_representative',
+      _regionOverridesRaw['vacant_representative'],
+    );
+    _regionOverrides.clear();
+    final regions = _regionOverridesRaw['regions'] as Map;
+    regions.forEach((key, value) {
+      _regionOverrides[key] = RegionOverride.fromJson(value);
+    });
   }
+}
+
+@immutable
+class RegionOverride {
+  final UsAnswer? capital;
+  final UsAnswer? governor;
+  final UsAnswer? senator;
+  final List<String> representativeExtraAnswers;
+
+  factory RegionOverride.fromJson(Map<String, dynamic> record) {
+    final capital = record['capital'];
+    final governor = record['governor'];
+    final senator = record['senator'];
+    return RegionOverride._(
+      capital == null ? null : UsAnswer.fromJson('capital', capital),
+      governor == null ? null : UsAnswer.fromJson('governor', governor),
+      senator == null ? null : UsAnswer.fromJson('senator', senator),
+      record['representative_extra_answers']?.cast<String>() ?? const [],
+    );
+  }
+
+  const RegionOverride._(
+    this.capital,
+    this.governor,
+    this.senator,
+    this.representativeExtraAnswers,
+  );
 }
 
 @immutable
@@ -187,14 +262,24 @@ class ElectedPerson {
   final String firstName;
   final String lastName;
 
+  bool get isVacant => firstName.isEmpty && lastName.isEmpty;
+
   List<String> get answers {
-    if (firstName.isEmpty && lastName.isEmpty) {
-      return ['Seat is currently vacant'];
+    if (isVacant) {
+      return const [];
     }
+    final strippedParts = lastName.split(' ');
+    while (strippedParts.length > 1 &&
+        _nameSuffixes.contains(strippedParts.last.toLowerCase())) {
+      strippedParts.removeLast();
+    }
+    final baseLast = strippedParts.join(' ');
     final candidates = <String>{
       '$firstName $lastName',
+      if (baseLast != lastName) '$firstName $baseLast',
       lastName,
-      if (lastName.contains(' ')) lastName.split(' ').last,
+      if (baseLast != lastName) baseLast,
+      if (strippedParts.length > 1) strippedParts.last,
     };
     return candidates.toList();
   }

@@ -16,6 +16,7 @@ const _$_capitalsAnswersRawJsonLiteral = {
   'Colorado': 'Denver',
   'Connecticut': 'Hartford',
   'Delaware': 'Dover',
+  'District of Columbia': 'D.C. is not a state and does not have a capital',
   'Florida': 'Tallahassee',
   'Georgia': 'Atlanta',
   'Guam': 'Hagåtña',
@@ -881,6 +882,14 @@ const _$_governorsAnswersRawJsonLiteral = {
   'West Virginia': {'first_name': 'Patrick', 'last_name': 'Morrisey'},
   'Wisconsin': {'first_name': 'Tony', 'last_name': 'Evers'},
   'Wyoming': {'first_name': 'Mark', 'last_name': 'Gordon'},
+  'American Samoa': {'first_name': 'Pula', 'last_name': 'Nikolao Pula'},
+  'Guam': {'first_name': 'Lou', 'last_name': 'Leon Guerrero'},
+  'Northern Mariana Islands': {
+    'first_name': 'David',
+    'last_name': 'M. Apatang',
+  },
+  'Puerto Rico': {'first_name': 'Jenniffer', 'last_name': 'González-Colón'},
+  'US Virgin Islands': {'first_name': 'Albert', 'last_name': 'Bryan Jr.'},
 };
 
 const _$_representativesAnswersRawJsonLiteral = {
@@ -1336,7 +1345,7 @@ const _$_representativesAnswersRawJsonLiteral = {
   'Puerto Rico': [
     {
       'first_name': 'Pablo',
-      'last_name': 'HernÃ¡ndez',
+      'last_name': 'Hernández',
       'district': 'Resident Commissioner',
     },
   ],
@@ -1426,9 +1435,6 @@ const _$_representativesAnswersRawJsonLiteral = {
     {'first_name': 'Suhas', 'last_name': 'Subramanyam', 'district': '10th'},
     {'first_name': 'James', 'last_name': 'Walkinshaw', 'district': '11th'},
   ],
-  'Virgin Islands': [
-    {'first_name': 'Stacey', 'last_name': 'Plaskett', 'district': 'Delegate'},
-  ],
   'Vermont': [
     {'first_name': 'Becca', 'last_name': 'Balint', 'district': 'At Large'},
   ],
@@ -1460,6 +1466,9 @@ const _$_representativesAnswersRawJsonLiteral = {
   ],
   'Wyoming': [
     {'first_name': 'Harriet', 'last_name': 'Hageman', 'district': 'At Large'},
+  ],
+  'US Virgin Islands': [
+    {'first_name': 'Stacey', 'last_name': 'Plaskett', 'district': 'Delegate'},
   ],
 };
 
@@ -1664,4 +1673,170 @@ const _$_senatorsAnswersRawJsonLiteral = {
     {'first_name': 'Bernard', 'last_name': 'Sanders'},
     {'first_name': 'Peter', 'last_name': 'Welch'},
   ],
+};
+
+const _$_regionOverridesRawJsonLiteral = {
+  'vacant_representative': {
+    'answers': ['Seat is currently vacant (say "vacant" or "no one")'],
+    'extra_answers': [
+      'vacant',
+      'currently vacant',
+      'seat is vacant',
+      'no one',
+      'nobody',
+      'there is none',
+      'none',
+      'no representative',
+    ],
+  },
+  'regions': {
+    'American Samoa': {
+      'senator': {
+        'answers': ['American Samoa has no U.S. Senators'],
+        'extra_answers': [
+          'American Samoa has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'American Samoa has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+    'District of Columbia': {
+      'capital': {
+        'answers': ['D.C. is not a state and does not have a capital'],
+        'extra_answers': [
+          'District of Columbia is not a state and does not have a capital',
+          'DC is not a state and does not have a capital',
+          'not a state',
+          'does not have a capital',
+          'no capital',
+          'none',
+        ],
+      },
+      'governor': {
+        'answers': ['D.C. does not have a Governor'],
+        'extra_answers': [
+          'District of Columbia does not have a Governor',
+          'DC does not have a Governor',
+          'does not have a governor',
+          'no governor',
+          'none',
+        ],
+      },
+      'senator': {
+        'answers': ['D.C. has no U.S. Senators'],
+        'extra_answers': [
+          'District of Columbia has no U.S. Senators',
+          'D.C. has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'District of Columbia has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+    'Guam': {
+      'senator': {
+        'answers': ['Guam has no U.S. Senators'],
+        'extra_answers': [
+          'Guam has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'Guam has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+    'Northern Mariana Islands': {
+      'senator': {
+        'answers': ['Northern Mariana Islands has no U.S. Senators'],
+        'extra_answers': [
+          'Northern Mariana Islands has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'Northern Mariana Islands has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+    'Puerto Rico': {
+      'senator': {
+        'answers': ['Puerto Rico has no U.S. Senators'],
+        'extra_answers': [
+          'Puerto Rico has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'Puerto Rico has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+    'US Virgin Islands': {
+      'senator': {
+        'answers': ['US Virgin Islands has no U.S. Senators'],
+        'extra_answers': [
+          'US Virgin Islands has no senators',
+          'has no US senators',
+          'has no senators',
+          'no US senators',
+          'no senators',
+          'does not have senators',
+          'none',
+        ],
+      },
+      'representative_extra_answers': [
+        'US Virgin Islands has no voting Representatives in Congress',
+        'no voting representative',
+        'no voting representatives',
+        'has no voting representatives',
+        'no voting representatives in Congress',
+      ],
+    },
+  },
 };
