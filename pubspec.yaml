@@ -46,7 +46,7 @@ dependencies:
   shared_preferences: ^2.0.4
   flutter_tts: ^4.0.2
   edit_distance: ^0.5.0-nullsafety
-  stemmer: ^2.1.0
+  stemmer: ^3.2.0
   json_annotation: ^4.12.0
 
 
