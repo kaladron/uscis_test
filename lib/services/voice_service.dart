@@ -117,6 +117,7 @@ class PlatformVoiceService implements VoiceService {
       debugLogging: false,
       onError: _handleError,
       onStatus: _handleStatus,
+      options: [SpeechToText.androidNoBluetooth],
     );
     _initFuture = future;
     final available = await future;

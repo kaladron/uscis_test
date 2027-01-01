@@ -43,6 +43,7 @@ class _StubSpeechToText implements SpeechToText {
   SpeechErrorListener? onError;
   SpeechStatusListener? onStatus;
   SpeechResultListener? onResult;
+  List<SpeechConfigOption>? initOptions;
 
   @override
   Future<bool> get hasPermission async => permission;
@@ -59,6 +60,7 @@ class _StubSpeechToText implements SpeechToText {
     List<SpeechConfigOption>? options,
   }) async {
     initCalls++;
+    initOptions = options;
     this.onError = onError;
     this.onStatus = onStatus;
     if (initResult) permission = true;
@@ -172,6 +174,7 @@ void main() {
         expect(started, isTrue);
         expect(service.isListening, isTrue);
         expect(speech.initCalls, 1);
+        expect(speech.initOptions, [SpeechToText.androidNoBluetooth]);
         expect(resumeWaits, 1);
         expect(speech.listenCalls, 2);
 
