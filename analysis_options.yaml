@@ -6,5 +6,6 @@ analyzer:
     - lib/**/*.g.dart
     - build/**
     - android/**
+    - web/**
   errors:
     todo: ignore
