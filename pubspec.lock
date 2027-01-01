@@ -177,14 +177,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.2"
-  cupertino_icons:
-    dependency: "direct main"
-    description:
-      name: cupertino_icons
-      sha256: "41e005c33bd814be4d3096aff55b1908d419fde52ca656c8c47719ec745873cd"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.9"
   dart_style:
     dependency: transitive
     description:
@@ -777,10 +769,10 @@ packages:
     dependency: "direct main"
     description:
       name: stemmer
-      sha256: "9a548a410ad690152b7de946c45e8b166f157f2811fb3ad717da3721f5cee144"
+      sha256: "4517e4303443f6ab353e7611b3bcab4821929e1f8faa73de0f119c72afbe26b9"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.0"
+    version: "3.2.0"
   stream_channel:
     dependency: transitive
     description:
@@ -937,10 +929,10 @@ packages:
     dependency: "direct dev"
     description:
       name: xml
-      sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"
+      sha256: e50aca797a31e0cc84de6fad87088c28adc6ea9f0cc41528c4218024e2253f59
       url: "https://pub.dev"
     source: hosted
-    version: "6.6.1"
+    version: "7.2.0"
   yaml:
     dependency: transitive
     description:
