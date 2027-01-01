@@ -26,7 +26,7 @@ jobs:
           cache: 'gradle'
       
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           cache: true
@@ -48,6 +48,9 @@ jobs:
 
       - name: Analyze project source
         run: flutter analyze --fatal-infos
+
+      - name: Check cyclomatic complexity
+        run: dart run tool/check_complexity.dart
 
       - name: Run tests
         run: flutter test
@@ -78,7 +81,7 @@ jobs:
           rm -f android/key.properties
       
       - name: Deploy to Internal
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
           packageName: com.raspberryginger.uscis_test

@@ -46,11 +46,17 @@ dart format --output=none --set-exit-if-changed .
 # Static analysis (must report zero issues, including infos)
 flutter analyze --fatal-infos
 
+# Check McCabe cyclomatic complexity (<= 10)
+dart run tool/check_complexity.dart
+
 # Run tests
 flutter test
 
 # Run tests with branch coverage
 flutter test --coverage --branch-coverage
+
+# Verify branch coverage floors
+dart run tool/check_coverage.dart
 ```
 
 ## 5. Versioning Rules
@@ -65,7 +71,7 @@ flutter test --coverage --branch-coverage
 - Licensed under the **Apache License, Version 2.0** (`LICENSE`).
 - `docs/contributing.md` requires the **Google CLA** (<https://cla.developers.google.com/>); contributors retain copyright to their contributions.
 - Existing files carry `Copyright 2020 Google LLC` with the Apache-2.0 license header — **preserve existing copyright headers verbatim** when editing existing files.
-- New source files must include the standard Apache-2.0 header with the appropriate copyright year and author/holder.
+- New source files must include the standard Apache-2.0 header with `Copyright <YYYY> Google LLC` (external contributors retain copyright to their own contributions under the CLA).
 - Do not modify `LICENSE` or `docs/contributing.md` without explicit user direction.
 
 ## 7. Code Quality & Testing Standards

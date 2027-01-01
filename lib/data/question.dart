@@ -66,39 +66,7 @@ class QuestionStorage extends ChangeNotifier {
     _questions.forEach((number, question) {
       if (_prefs.over65Only == true && !question.over65) return;
 
-      List<String> answers;
-      List<String> extraAnswers;
-      switch (question.type) {
-        case QuestionType.us:
-          answers = _usAnswers[question.recordLookup]?.answers ?? [];
-          extraAnswers = _usAnswers[question.recordLookup]?.extraAnswers ?? [];
-          break;
-        case QuestionType.capital:
-          answers = [_capitals[_prefs.region] ?? ''];
-          extraAnswers = [];
-          break;
-        case QuestionType.senator:
-          answers = [];
-          for (var senator in _senators[_prefs.region] ?? []) {
-            answers.addAll(senator.answers);
-          }
-          extraAnswers = [];
-          break;
-        case QuestionType.representative:
-          answers =
-              _representatives[_prefs.region]?[_prefs.district]?.answers ??
-              [''];
-          extraAnswers = [];
-          break;
-        case QuestionType.governor:
-          answers = _governors[_prefs.region]?.answers ?? [''];
-          extraAnswers = [];
-          break;
-        default:
-          answers = question.answers;
-          extraAnswers = question.extraAnswers;
-      }
-
+      final (answers, extraAnswers) = _resolveAnswers(question);
       questions[number] = Question.fromQuestion(
         question,
         answers,
@@ -107,6 +75,39 @@ class QuestionStorage extends ChangeNotifier {
     });
 
     return questions;
+  }
+
+  (List<String>, List<String>) _resolveAnswers(Question question) {
+    switch (question.type) {
+      case QuestionType.us:
+        return _resolveUsAnswers(question.recordLookup);
+      case QuestionType.capital:
+        return ([_capitals[_prefs.region] ?? ''], []);
+      case QuestionType.senator:
+        return (_resolveSenatorAnswers(), []);
+      case QuestionType.representative:
+        return (
+          _representatives[_prefs.region]?[_prefs.district]?.answers ?? [''],
+          [],
+        );
+      case QuestionType.governor:
+        return (_governors[_prefs.region]?.answers ?? [''], []);
+      default:
+        return (question.answers, question.extraAnswers);
+    }
+  }
+
+  (List<String>, List<String>) _resolveUsAnswers(String? recordLookup) {
+    final answer = _usAnswers[recordLookup];
+    return (answer?.answers ?? [], answer?.extraAnswers ?? []);
+  }
+
+  List<String> _resolveSenatorAnswers() {
+    final answers = <String>[];
+    for (final senator in _senators[_prefs.region] ?? const []) {
+      answers.addAll(senator.answers);
+    }
+    return answers;
   }
 
   List<Question> get starredQuestions {

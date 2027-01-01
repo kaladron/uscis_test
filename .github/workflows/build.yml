@@ -17,7 +17,7 @@ jobs:
           distribution: 'microsoft'
           java-version: '17'
           cache: 'gradle'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           cache: true
@@ -34,21 +34,24 @@ jobs:
       - name: Analyze project source
         run: flutter analyze --fatal-infos
 
-      - name: Build app (release appbundle)
-        run: flutter build appbundle --release
-        
+      - name: Check cyclomatic complexity
+        run: dart run tool/check_complexity.dart
+
       - name: Run tests
-        run: flutter test --coverage
+        run: flutter test --coverage --branch-coverage
+
+      - name: Verify branch coverage floors
+        run: dart run tool/check_coverage.dart
 
       - name: Setup LCOV
-        uses: hrishikesh-kadam/setup-lcov@v1
+        uses: hrishikesh-kadam/setup-lcov@6c1aa0cc9e1c02f9f58f01ac599f1064ccc83470 # v1
       - name: Report code coverage
-        uses: zgosalvez/github-actions-report-lcov@v4
+        uses: zgosalvez/github-actions-report-lcov@eda775f552bfb2bffbdedea26f19dfb8c24a1648 # v4
         with:
           coverage-files: coverage/lcov.info
-          minimum-coverage: 0
+          minimum-coverage: 70
           artifact-name: code-coverage-report
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      
-        
+      - name: Build app (release appbundle)
+        run: flutter build appbundle --release

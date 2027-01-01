@@ -51,12 +51,14 @@ dependencies:
 
 
 dev_dependencies:
+  analyzer: ^14.0.0
   args: ^2.0.0
   build_runner: ^2.0.1
   html: any
   http: any
   test: ^1.16.2
   json_serializable: ^6.1.0
+  pub_semver: ^2.2.0
   xml: ^6.3.0
   flutter_test:
     sdk: flutter
