@@ -21,8 +21,8 @@
 import 'package:flutter/material.dart';
 import 'package:flag/flag.dart';
 import 'package:provider/provider.dart';
-import 'package:uscis_test/prefs.dart';
-import 'package:uscis_test/question.dart';
+import 'package:uscis_test/state/prefs.dart';
+import 'package:uscis_test/data/question.dart';
 
 class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});

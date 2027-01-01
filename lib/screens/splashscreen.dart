@@ -14,10 +14,10 @@
 
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:uscis_test/mainscreen.dart';
+import 'package:uscis_test/screens/mainscreen.dart';
 
-import 'package:uscis_test/prefs.dart';
-import 'package:uscis_test/question.dart';
+import 'package:uscis_test/state/prefs.dart';
+import 'package:uscis_test/data/question.dart';
 
 /// Handle synchronous initialization here.  It's called SplashScreen
 /// because if it suddenly starts to take a long time, we would add it here.

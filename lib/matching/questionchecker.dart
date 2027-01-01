@@ -14,9 +14,9 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:stemmer/stemmer.dart';
-import 'package:uscis_test/answerchain.dart';
-import 'package:uscis_test/question.dart';
-import 'package:uscis_test/stemmer/stopwords.dart';
+import 'package:uscis_test/matching/answerchain.dart';
+import 'package:uscis_test/data/question.dart';
+import 'package:uscis_test/matching/stemmer/stopwords.dart';
 
 enum QuestionStatus {
   cancelled,

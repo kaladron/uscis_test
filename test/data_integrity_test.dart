@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uscis_test/prefs.dart';
-import 'package:uscis_test/question.dart';
+import 'package:uscis_test/state/prefs.dart';
+import 'package:uscis_test/data/question.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

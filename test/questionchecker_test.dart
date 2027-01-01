@@ -15,8 +15,8 @@
 import 'dart:convert';
 
 import 'package:test/test.dart';
-import 'package:uscis_test/question.dart';
-import 'package:uscis_test/questionchecker.dart';
+import 'package:uscis_test/data/question.dart';
+import 'package:uscis_test/matching/questionchecker.dart';
 
 void main() {
   group('Question Checker', () {

@@ -96,7 +96,9 @@ void main(List<String> args) async {
     throw StateError('Expected 50 governors, parsed ${states.length}.');
   }
 
-  final outPath = Platform.script.resolve('../lib/governors.json').toFilePath();
+  final outPath = Platform.script
+      .resolve('../lib/data/governors.json')
+      .toFilePath();
   File(outPath).writeAsStringSync(jsonEncode(states), flush: true);
   stdout.writeln('Wrote ${states.length} governors to $outPath');
 }

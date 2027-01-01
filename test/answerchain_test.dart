@@ -13,7 +13,7 @@
 // limitations under the License.
 
 import 'package:test/test.dart';
-import 'package:uscis_test/answerchain.dart';
+import 'package:uscis_test/matching/answerchain.dart';
 
 void main() {
   group('AnswerChain tests', () {

@@ -15,10 +15,10 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:uscis_test/drawer.dart';
-import 'package:uscis_test/learnscreen.dart';
-import 'package:uscis_test/prefs.dart';
-import 'package:uscis_test/viewscreen.dart';
+import 'package:uscis_test/widgets/drawer.dart';
+import 'package:uscis_test/screens/learnscreen.dart';
+import 'package:uscis_test/state/prefs.dart';
+import 'package:uscis_test/screens/viewscreen.dart';
 
 String locationText(String? region, String? district) {
   if (region == null) {

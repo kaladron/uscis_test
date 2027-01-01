@@ -19,8 +19,8 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
-import 'package:uscis_test/learnlogic.dart';
-import 'package:uscis_test/questionchecker.dart';
+import 'package:uscis_test/state/learnlogic.dart';
+import 'package:uscis_test/matching/questionchecker.dart';
 
 class LearnScreen extends StatelessWidget {
   static const routeName = '/question';

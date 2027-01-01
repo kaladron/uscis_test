@@ -102,7 +102,7 @@ void main(List<String> args) async {
 
   var json = jsonEncode(states);
   final outFile = File(
-    Platform.script.resolve('../lib/representatives.json').toFilePath(),
+    Platform.script.resolve('../lib/data/representatives.json').toFilePath(),
   );
   outFile.writeAsStringSync(json, flush: true);
   stdout.writeln(

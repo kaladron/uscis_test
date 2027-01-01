@@ -17,9 +17,9 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
-import 'package:uscis_test/prefs.dart';
-import 'package:uscis_test/question.dart';
-import 'package:uscis_test/questionchecker.dart';
+import 'package:uscis_test/state/prefs.dart';
+import 'package:uscis_test/data/question.dart';
+import 'package:uscis_test/matching/questionchecker.dart';
 
 class LearnLogic extends ChangeNotifier {
   static const int targetWorkingSetSize = 10;

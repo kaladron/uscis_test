@@ -14,7 +14,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
-import 'package:uscis_test/prefs.dart';
+import 'package:uscis_test/state/prefs.dart';
 
 part 'question.g.dart';
 
