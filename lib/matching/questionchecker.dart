@@ -57,7 +57,11 @@ class QuestionChecker {
     // print('Key: ${answerTokens.toString()}');
     // print('Answer: $_answers');
 
-    var walker = MultiQuestionWalker(_answerChain, answerTokens);
+    var walker = MultiQuestionWalker(
+      _answerChain,
+      answerTokens,
+      allowPhonetics: _question.isProperNameQuestion,
+    );
 
     for (var answer in walker) {
       if (answer == null) {

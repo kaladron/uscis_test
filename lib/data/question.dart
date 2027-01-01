@@ -46,6 +46,12 @@ Map get _regionOverridesRaw => _$_regionOverridesRawJsonLiteral;
 Map<String, String> get _dataMetaRaw => _$_dataMetaRawJsonLiteral;
 
 const _nameSuffixes = <String>{'jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv'};
+const _personUsKeys = <String>{
+  'president',
+  'vice_president',
+  'chief_justice',
+  'speaker_house',
+};
 
 class QuestionStorage extends ChangeNotifier {
   final PrefsStorage _prefs;
@@ -326,6 +332,12 @@ class Question {
   final String? recordLookup;
 
   final _stripParens = RegExp(r'\([^)]*\)');
+
+  bool get isProperNameQuestion =>
+      type == QuestionType.governor ||
+      type == QuestionType.senator ||
+      type == QuestionType.representative ||
+      (type == QuestionType.us && _personUsKeys.contains(recordLookup));
 
   factory Question.fromJson(String number, Map<String, dynamic> record) {
     var type = QuestionType.none;

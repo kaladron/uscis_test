@@ -81,7 +81,7 @@ void main(List<String> args) {
   final parser = ArgParser()
     ..addOption('lcov', defaultsTo: 'coverage/lcov.info')
     ..addOption('min-overall', defaultsTo: '70.0')
-    ..addOption('min-matching', defaultsTo: '80.0')
+    ..addOption('min-matching', defaultsTo: '100.0')
     ..addOption('min-data', defaultsTo: '90.0');
   final parsed = parser.parse(args);
 

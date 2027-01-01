@@ -269,5 +269,88 @@ void main() {
       final checker = QuestionChecker(questions['95']!)..cancelled = true;
       expect(checker.checkAnswer('liberty island'), QuestionStatus.cancelled);
     });
+
+    test('enforces strict guards on numbers and concepts', () {
+      expect(
+        QuestionChecker(questions['19']!).checkAnswer('9'),
+        QuestionStatus.incorrect,
+      );
+      final q66 = Question.fromJson('66', {
+        'question': 'When was the Constitution written?',
+        'answers': ['1787'],
+      });
+      expect(
+        QuestionChecker(q66).checkAnswer('1786'),
+        QuestionStatus.incorrect,
+      );
+
+      final concept = Question.fromJson('10', {
+        'question': 'Concept?',
+        'answers': ['American Senate'],
+      });
+      expect(
+        QuestionChecker(concept).checkAnswer('African Senate'),
+        QuestionStatus.incorrect,
+      );
+      expect(
+        QuestionChecker(concept).checkAnswer('American State'),
+        QuestionStatus.incorrect,
+      );
+    });
+
+    test(
+      'enables phonetic matching only on proper-name official questions',
+      () {
+        final nonName = Question.fromJson('1', {
+          'question': 'Document?',
+          'answers': ['Phillips'],
+        });
+        expect(nonName.isProperNameQuestion, isFalse);
+        expect(
+          QuestionChecker(nonName).checkAnswer('Filips'),
+          QuestionStatus.incorrect,
+        );
+
+        final gov = Question.fromJson('43', {
+          'question': 'Who is the Governor?',
+          'outside_record': 'governor',
+          'answers': ['Catherine Phillips'],
+        });
+        expect(gov.isProperNameQuestion, isTrue);
+        expect(
+          QuestionChecker(gov).checkAnswer('Katheryn Filips'),
+          QuestionStatus.correctOnce,
+        );
+        expect(
+          QuestionChecker(gov).checkAnswer('Michelle Grisham'),
+          QuestionStatus.incorrect,
+        );
+
+        final president = Question.fromJson('28', {
+          'question': 'Who is the President?',
+          'us_answer': 'president',
+          'answers': ['Donald Trump'],
+        });
+        final justices = Question.fromJson('39', {
+          'question': 'How many justices?',
+          'us_answer': 'number_justices',
+          'answers': ['nine (9)'],
+        });
+        final senator = Question.fromJson('20', {
+          'question': 'Senator?',
+          'outside_record': 'senator',
+          'answers': ['Jane Doe'],
+        });
+        final rep = Question.fromJson('23', {
+          'question': 'Representative?',
+          'outside_record': 'representative',
+          'answers': ['Jane Doe'],
+        });
+        expect(president.isProperNameQuestion, isTrue);
+        expect(justices.isProperNameQuestion, isFalse);
+        expect(senator.isProperNameQuestion, isTrue);
+        expect(rep.isProperNameQuestion, isTrue);
+      },
+    );
   });
 }
