@@ -19,7 +19,7 @@ jobs:
           fetch-depth: 0  # Needed for proper tagging
       
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'  # More reliable than microsoft
           java-version: '17'
