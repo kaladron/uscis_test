@@ -1,10 +1,12 @@
 # Privacy Policy
 
-This US Citizenship Exam app does not collect any user data outside of standard metrics collected by the Google Play Store.
+This US Citizenship Test app does not collect any user data, display ads, include analytics, or send anything to a developer server. Study progress, starred questions, and your selected state/district are stored locally on your device.
 
-Two permissions are requested:
- * RECORD_AUDIO - required because the app uses voice recognition
- * INTERNET - required because some devices use cloud voice recognition and speech generation instead of on-device.
- 
- Audio and usage is never sent back to me.  Terms of use of your device's speech recognition and generation also apply.
- 
+## Permissions
+
+* `RECORD_AUDIO` — required for voice practice using speech recognition.
+* `INTERNET` — still declared in the Android manifest for compatibility with system speech services that may run in the cloud on some devices. The app's own code does not make network requests; external links and problem-report emails open only when you tap them, using your device's browser or email app.
+
+## Speech Recognition & Text-to-Speech
+
+Audio and speech transcripts are handled by your device's system speech recognition and text-to-speech services, never sent to the app developer. Depending on your device settings and Android version, your system speech provider may process audio on-device or in the cloud, and its terms of use apply.

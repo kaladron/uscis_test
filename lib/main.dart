@@ -21,6 +21,7 @@ import 'package:uscis_test/state/prefs.dart';
 import 'package:uscis_test/data/question.dart';
 import 'package:uscis_test/screens/splashscreen.dart';
 import 'package:uscis_test/screens/viewscreen.dart';
+import 'package:uscis_test/services/link_launcher.dart';
 import 'package:uscis_test/services/voice_service.dart';
 
 void main() {
@@ -34,6 +35,7 @@ void main() {
           lazy: false,
         ),
         Provider<VoiceService>(create: (_) => PlatformVoiceService()),
+        Provider<LinkLauncher>(create: (_) => LinkLauncher()),
       ],
       child: MaterialApp(
         title: 'USCIS Citizenship Test',

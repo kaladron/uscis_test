@@ -8,11 +8,16 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
     </queries>
     <application
         android:label="US Citizenship Test"
         android:name="${applicationName}"
-        android:icon="@mipmap/united_states_of_america">
+        android:icon="@mipmap/united_states_of_america"
+        android:enableOnBackInvokedCallback="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"

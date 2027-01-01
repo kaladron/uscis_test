@@ -15,7 +15,9 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:uscis_test/data/question.dart';
 import 'package:uscis_test/matching/questionchecker.dart';
+import 'package:uscis_test/services/link_launcher.dart';
 import 'package:uscis_test/services/voice_service.dart';
 import 'package:uscis_test/state/learnlogic.dart';
 
@@ -103,67 +105,71 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Learn')),
-      body: learnLogic.isComplete
-          ? _buildCompleteView(context, learnLogic)
-          : Stack(
-              children: [
-                rightWrong(),
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        learnLogic.currentQuestion!.question,
-                        style: Theme.of(context).textTheme.titleLarge,
+      body: SafeArea(
+        top: false,
+        child: learnLogic.isComplete
+            ? _buildCompleteView(context, learnLogic)
+            : Stack(
+                children: [
+                  rightWrong(),
+                  Column(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          learnLogic.currentQuestion!.question,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                       ),
-                    ),
-                    Column(
-                      children: [
-                        MaterialButton(
-                          onPressed: startListening,
-                          shape: const CircleBorder(),
-                          padding: const EdgeInsets.all(16),
-                          color: _micButtonBackground,
-                          child: Icon(
-                            Icons.mic_none_outlined,
-                            size: 24,
-                            color: _micButtonForeground,
+                      Column(
+                        children: [
+                          MaterialButton(
+                            onPressed: startListening,
+                            shape: const CircleBorder(),
+                            padding: const EdgeInsets.all(16),
+                            color: _micButtonBackground,
+                            child: Icon(
+                              Icons.mic_none_outlined,
+                              size: 24,
+                              color: _micButtonForeground,
+                              semanticLabel: 'Tap mic to answer',
+                            ),
                           ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text('Tap mic to answer'),
+                          ),
+                        ],
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8.0),
+                        child: Divider(
+                          height: 2,
+                          thickness: 1,
+                          indent: 5,
+                          endIndent: 5,
                         ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Text('Tap mic to answer'),
+                      ),
+                      if (!_answerVisible) ...[
+                        ElevatedButton(
+                          onPressed: _showAnswer,
+                          child: const Text('Show Answer'),
                         ),
+                        const Spacer(),
                       ],
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8.0),
-                      child: Divider(
-                        height: 2,
-                        thickness: 1,
-                        indent: 5,
-                        endIndent: 5,
-                      ),
-                    ),
-                    if (!_answerVisible) ...[
-                      ElevatedButton(
-                        onPressed: _showAnswer,
-                        child: const Text('Show Answer'),
-                      ),
-                      const Spacer(),
+                      if (_answerVisible) ...[
+                        ElevatedButton(
+                          onPressed: _nextQuestion,
+                          child: const Text('Next Question'),
+                        ),
+                        Expanded(child: incorrectAnswer()),
+                      ],
+                      const ProgressCard(),
                     ],
-                    if (_answerVisible) ...[
-                      ElevatedButton(
-                        onPressed: _nextQuestion,
-                        child: const Text('Next Question'),
-                      ),
-                      Expanded(child: incorrectAnswer()),
-                    ],
-                    const ProgressCard(),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 
@@ -206,38 +212,59 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
     return Padding(
       padding: const EdgeInsets.all(12),
       child: SingleChildScrollView(
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Flexible(
-              fit: FlexFit.tight,
-              child: Row(
-                children: [
-                  Flexible(
-                    fit: FlexFit.tight,
-                    flex: 2,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_resultText != '') Text('I heard: $_resultText'),
-                        for (var i in question.answers) Text('• $i'),
-                      ],
-                    ),
-                  ),
-                  Flexible(
-                    flex: 1,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: ElevatedButton(
-                        onPressed: _speakAnswers,
-                        child: const Icon(
-                          Icons.play_circle_filled_rounded,
-                          size: 32,
+            Row(
+              children: [
+                Flexible(
+                  fit: FlexFit.tight,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        fit: FlexFit.tight,
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_resultText != '')
+                              Text('I heard: $_resultText'),
+                            for (var i in question.answers) Text('• $i'),
+                          ],
                         ),
                       ),
-                    ),
+                      Flexible(
+                        flex: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Tooltip(
+                            message: 'Listen to official answers',
+                            child: ElevatedButton(
+                              onPressed: _speakAnswers,
+                              child: const Icon(
+                                Icons.play_circle_filled_rounded,
+                                size: 32,
+                                semanticLabel: 'Listen to official answers',
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () {
+                context.read<LinkLauncher>().reportQuestion(
+                  questionNumber: question.number,
+                  dataDate: context.read<QuestionStorage>().dataDate,
+                );
+              },
+              icon: const Icon(Icons.flag_outlined, size: 18),
+              label: const Text('Report a problem'),
             ),
           ],
         ),
@@ -413,17 +440,19 @@ class ProgressCard extends StatelessWidget {
                   ],
                 ),
               ),
-              GestureDetector(
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (dialogContext) =>
-                        QuestionInfoDialog(learnLogic: learnLogic),
-                  );
-                },
-                child: const Padding(
-                  padding: EdgeInsets.only(left: 16),
-                  child: Icon(Icons.info, size: 32),
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: IconButton(
+                  tooltip: 'View practice progress',
+                  iconSize: 32,
+                  onPressed: () {
+                    showDialog(
+                      context: context,
+                      builder: (dialogContext) =>
+                          QuestionInfoDialog(learnLogic: learnLogic),
+                    );
+                  },
+                  icon: const Icon(Icons.info),
                 ),
               ),
             ],

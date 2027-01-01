@@ -28,86 +28,96 @@ class DrawerMenu extends StatelessWidget {
   const DrawerMenu({super.key});
 
   @override
-  Widget build(final BuildContext context) => Drawer(
-    child: ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        const DrawerHeader(
-          decoration: BoxDecoration(color: Colors.blue),
-          child: Flag.fromString('us'),
-        ),
-        SwitchListTile(
-          title: const Text('Show only 65+ Questions'),
-          value: context.watch<PrefsStorage>().over65Only,
-          onChanged: (newValue) {
-            context.read<PrefsStorage>().over65Only = newValue;
-          },
-        ),
-        ListTile(
-          title: const Text('Select Region'),
-          subtitle: DropdownButton(
-            value:
-                context.read<QuestionStorage>().states.contains(
-                  context.watch<PrefsStorage>().region,
-                )
-                ? context.watch<PrefsStorage>().region
-                : null,
-            onChanged: (String? newValue) {
-              context.read<PrefsStorage>().region = newValue;
-              final districts = context.read<QuestionStorage>().districts;
-              context.read<PrefsStorage>().district = districts.isNotEmpty
-                  ? districts.first
-                  : null;
-            },
-            items: context
-                .read<QuestionStorage>()
-                .states
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-          ),
-        ),
-        ListTile(
-          title: const Text('Select District'),
-          subtitle: DropdownButton(
-            value:
-                context.read<QuestionStorage>().districts.contains(
-                  context.watch<PrefsStorage>().district,
-                )
-                ? context.watch<PrefsStorage>().district
-                : null,
-            onChanged: (String? newValue) {
-              context.read<PrefsStorage>().district = newValue;
-            },
-            items: context
-                .read<QuestionStorage>()
-                .districts
-                .map((e) => DropdownMenuItem(value: e, child: Text(e)))
-                .toList(),
-          ),
-        ),
-        AboutListTile(
-          applicationName: 'US Citizenship Test',
-          aboutBoxChildren: const [
-            Text(
-              'Disclaimer: This app is an independent study tool and is not '
-              'affiliated with, endorsed by, or representing U.S. Citizenship '
-              'and Immigration Services (USCIS) or the U.S. government.',
+  Widget build(final BuildContext context) {
+    final dataDate = context.watch<QuestionStorage>().dataDate;
+    return Drawer(
+      child: SafeArea(
+        top: false,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            const DrawerHeader(
+              decoration: BoxDecoration(color: Colors.blue),
+              child: Flag.fromString('us'),
             ),
-            SizedBox(height: 12),
-            Text(
-              'Official study materials and government sources:\n'
-              '• USCIS Civics Test & Updates: '
-              'https://www.uscis.gov/citizenship/find-study-materials-and-resources\n'
-              '• U.S. House of Representatives: https://clerk.house.gov\n'
-              '• U.S. Senate: https://www.senate.gov',
+            SwitchListTile(
+              title: const Text('Show only 65+ Questions'),
+              value: context.watch<PrefsStorage>().over65Only,
+              onChanged: (newValue) {
+                context.read<PrefsStorage>().over65Only = newValue;
+              },
             ),
-            SizedBox(height: 12),
-            Text(
-              'Icons made by Freepik (https://www.flaticon.com/authors/freepik) from www.flaticon.com',
+            ListTile(
+              title: const Text('Select Region'),
+              subtitle: DropdownButton(
+                isExpanded: true,
+                value:
+                    context.read<QuestionStorage>().states.contains(
+                      context.watch<PrefsStorage>().region,
+                    )
+                    ? context.watch<PrefsStorage>().region
+                    : null,
+                onChanged: (String? newValue) {
+                  context.read<PrefsStorage>().region = newValue;
+                  final districts = context.read<QuestionStorage>().districts;
+                  context.read<PrefsStorage>().district = districts.isNotEmpty
+                      ? districts.first
+                      : null;
+                },
+                items: context
+                    .read<QuestionStorage>()
+                    .states
+                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                    .toList(),
+              ),
+            ),
+            ListTile(
+              title: const Text('Select District'),
+              subtitle: DropdownButton(
+                isExpanded: true,
+                value:
+                    context.read<QuestionStorage>().districts.contains(
+                      context.watch<PrefsStorage>().district,
+                    )
+                    ? context.watch<PrefsStorage>().district
+                    : null,
+                onChanged: (String? newValue) {
+                  context.read<PrefsStorage>().district = newValue;
+                },
+                items: context
+                    .read<QuestionStorage>()
+                    .districts
+                    .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                    .toList(),
+              ),
+            ),
+            AboutListTile(
+              applicationName: 'US Citizenship Test',
+              aboutBoxChildren: [
+                const Text(
+                  'Disclaimer: This app is an independent study tool and is not '
+                  'affiliated with, endorsed by, or representing U.S. Citizenship '
+                  'and Immigration Services (USCIS) or the U.S. government.',
+                ),
+                const SizedBox(height: 12),
+                Text('Officials data as of $dataDate.'),
+                const SizedBox(height: 12),
+                const Text(
+                  'Official study materials and government sources:\n'
+                  '• USCIS Civics Test & Updates: '
+                  'https://www.uscis.gov/citizenship/find-study-materials-and-resources\n'
+                  '• U.S. House of Representatives: https://clerk.house.gov\n'
+                  '• U.S. Senate: https://www.senate.gov',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Icons made by Freepik (https://www.flaticon.com/authors/freepik) from www.flaticon.com',
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }
