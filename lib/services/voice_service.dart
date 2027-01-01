@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
@@ -47,30 +49,61 @@ abstract class VoiceService {
   Future<void> stopSpeaking();
 }
 
+class _ResumeObserver with WidgetsBindingObserver {
+  final VoidCallback onResumed;
+
+  _ResumeObserver(this.onResumed);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      onResumed();
+    }
+  }
+}
+
+Future<void> _defaultWaitForResumed(Duration timeout) async {
+  final binding = WidgetsBinding.instance;
+  final state = binding.lifecycleState;
+  if (state != null && state != AppLifecycleState.resumed) {
+    final resumed = Completer<void>();
+    final observer = _ResumeObserver(() {
+      if (!resumed.isCompleted) resumed.complete();
+    });
+    binding.addObserver(observer);
+    try {
+      await resumed.future.timeout(timeout, onTimeout: () {});
+    } finally {
+      binding.removeObserver(observer);
+    }
+  }
+  await binding.endOfFrame;
+}
+
 class PlatformVoiceService implements VoiceService {
   final SpeechToText _speech;
   final FlutterTts _tts;
-  final Duration _postPermissionDelay;
-  final Duration _retryDelay;
-  final Future<void> Function() _waitForFrame;
+  final Duration _listenStartTimeout;
+  final Future<void> Function() _waitForResumed;
 
   bool _initialized = false;
   Future<bool>? _initFuture;
+  Object? _activeSession;
+  Completer<bool>? _listenStarted;
   void Function(String status)? _onStatus;
   void Function(String error)? _onError;
 
   PlatformVoiceService({
     SpeechToText? speech,
     FlutterTts? tts,
-    Duration postPermissionDelay = const Duration(milliseconds: 250),
-    Duration retryDelay = const Duration(milliseconds: 200),
-    Future<void> Function()? waitForFrame,
+    Duration listenStartTimeout = const Duration(milliseconds: 350),
+    Duration resumeTimeout = const Duration(milliseconds: 500),
+    Future<void> Function()? waitForResumed,
   }) : _speech = speech ?? SpeechToText(),
        _tts = tts ?? FlutterTts(),
-       _postPermissionDelay = postPermissionDelay,
-       _retryDelay = retryDelay,
-       _waitForFrame =
-           waitForFrame ?? (() => WidgetsBinding.instance.endOfFrame);
+       _listenStartTimeout = listenStartTimeout,
+       _waitForResumed =
+           waitForResumed ?? (() => _defaultWaitForResumed(resumeTimeout));
 
   @override
   bool get isListening => _speech.isListening;
@@ -95,17 +128,56 @@ class PlatformVoiceService implements VoiceService {
     return available;
   }
 
+  void _completeListenStart(bool started) {
+    final completer = _listenStarted;
+    if (completer != null && !completer.isCompleted) {
+      completer.complete(started);
+    }
+  }
+
   void _handleStatus(String status) {
+    if (_activeSession == null) return;
+    if (status == 'listening') {
+      _completeListenStart(true);
+    }
     _onStatus?.call(status);
   }
 
   void _handleError(SpeechRecognitionError error) {
+    if (_activeSession == null) return;
+    _completeListenStart(false);
     _onError?.call(error.errorMsg);
   }
 
-  Future<void> _listenOnce(void Function(VoiceTranscript) onResult) {
-    return _speech.listen(
+  Future<bool> _prepareListening(Object session) async {
+    if (_speech.isListening) {
+      await _speech.stop();
+      if (!identical(session, _activeSession)) return false;
+    }
+
+    final hadPermission = await _speech.hasPermission;
+    final available = await _ensureInitialized();
+    if (!available || !identical(session, _activeSession)) return false;
+
+    // Wait for Android to finish resuming after the RECORD_AUDIO permission
+    // dialog closes before starting recognition.
+    if (!hadPermission) {
+      await _waitForResumed();
+    }
+    return identical(session, _activeSession);
+  }
+
+  Future<bool> _attemptListen(
+    Object session,
+    void Function(VoiceTranscript transcript) onResult,
+  ) async {
+    final started = Completer<bool>();
+    _listenStarted = started;
+
+    await _speech.listen(
       onResult: (SpeechRecognitionResult result) {
+        if (!identical(session, _activeSession)) return;
+        _completeListenStart(true);
         onResult(
           VoiceTranscript(
             primary: result.recognizedWords,
@@ -124,6 +196,13 @@ class PlatformVoiceService implements VoiceService {
         listenMode: ListenMode.confirmation,
       ),
     );
+
+    if (!identical(session, _activeSession)) return false;
+    if (_speech.isListening) {
+      _completeListenStart(true);
+      return true;
+    }
+    return started.future.timeout(_listenStartTimeout, onTimeout: () => false);
   }
 
   @override
@@ -132,31 +211,26 @@ class PlatformVoiceService implements VoiceService {
     void Function(String status)? onStatus,
     void Function(String error)? onError,
   }) async {
+    final session = Object();
+    _activeSession = session;
+    _completeListenStart(false);
     _onStatus = onStatus;
     _onError = onError;
 
-    final hadPermission = await _speech.hasPermission;
-    final available = await _ensureInitialized();
-    if (!available) return false;
-
-    // Right after Android's RECORD_AUDIO permission dialog closes, the
-    // Activity and SpeechRecognizer may still be resuming. Give the UI a frame
-    // and brief settle delay before starting capture.
-    if (!hadPermission) {
-      await _waitForFrame();
-      await Future<void>.delayed(_postPermissionDelay);
-    }
-
-    await _listenOnce(onResult);
-    if (!_speech.isListening) {
-      await Future<void>.delayed(_retryDelay);
-      await _listenOnce(onResult);
-    }
-    return _speech.isListening;
+    if (!await _prepareListening(session)) return false;
+    if (await _attemptListen(session, onResult)) return true;
+    if (!identical(session, _activeSession)) return false;
+    return _attemptListen(session, onResult);
   }
 
   @override
-  Future<void> stopListening() => _speech.stop();
+  Future<void> stopListening() {
+    _activeSession = null;
+    _onStatus = null;
+    _onError = null;
+    _completeListenStart(false);
+    return _speech.stop();
+  }
 
   @override
   Future<void> speak(String text, {String locale = 'en-US'}) async {

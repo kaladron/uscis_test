@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,7 @@ class _StubSpeechToText implements SpeechToText {
   int stopCalls = 0;
   bool _listening = false;
   List<bool> listenSequence = [];
+  void Function()? onListenCalled;
 
   SpeechErrorListener? onError;
   SpeechStatusListener? onStatus;
@@ -83,6 +86,7 @@ class _StubSpeechToText implements SpeechToText {
     } else {
       _listening = true;
     }
+    onListenCalled?.call();
   }
 
   @override
@@ -122,23 +126,37 @@ class _StubFlutterTts implements FlutterTts {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+Future<Widget> _buildLearnScreen(FakeVoiceService voice) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = PrefsStorage();
+  await prefs.initState();
+  final storage = QuestionStorage(prefs)..initState();
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider.value(value: prefs),
+      ChangeNotifierProvider.value(value: storage),
+      Provider<VoiceService>.value(value: voice),
+    ],
+    child: const MaterialApp(home: LearnScreen()),
+  );
+}
+
 void main() {
   group('PlatformVoiceService', () {
     test(
-      'waits for settle and retries once after first-tap permission grant',
+      'waits for resume and retries once only when listening never starts',
       () async {
         final speech = _StubSpeechToText()
           ..permission = false
           ..listenSequence = [false, true];
         final tts = _StubFlutterTts();
-        var frameWaits = 0;
+        var resumeWaits = 0;
 
         final service = PlatformVoiceService(
           speech: speech,
           tts: tts,
-          postPermissionDelay: Duration.zero,
-          retryDelay: Duration.zero,
-          waitForFrame: () async => frameWaits++,
+          listenStartTimeout: const Duration(milliseconds: 10),
+          waitForResumed: () async => resumeWaits++,
         );
 
         VoiceTranscript? received;
@@ -154,7 +172,7 @@ void main() {
         expect(started, isTrue);
         expect(service.isListening, isTrue);
         expect(speech.initCalls, 1);
-        expect(frameWaits, 1);
+        expect(resumeWaits, 1);
         expect(speech.listenCalls, 2);
 
         speech.onResult!(
@@ -171,13 +189,14 @@ void main() {
         expect(lastStatus, 'listening');
         expect(lastError, 'error_no_match');
 
-        // Second tap reuses cached initialization without waiting for frame.
+        // Second tap stops active session and reuses cached initialization.
         await service.startListening(onResult: (_) {});
         expect(speech.initCalls, 1);
-        expect(frameWaits, 1);
+        expect(resumeWaits, 1);
+        expect(speech.stopCalls, 1);
 
         await service.stopListening();
-        expect(speech.stopCalls, 1);
+        expect(speech.stopCalls, 2);
 
         await service.speak('Hello', locale: 'en-US');
         expect(tts.languages, ['en-US']);
@@ -188,14 +207,78 @@ void main() {
       },
     );
 
+    test('resolves on async listening status without retrying', () async {
+      final speech = _StubSpeechToText()
+        ..permission = true
+        ..listenSequence = [false];
+      speech.onListenCalled = () {
+        scheduleMicrotask(() => speech.onStatus?.call('listening'));
+      };
+
+      final service = PlatformVoiceService(
+        speech: speech,
+        tts: _StubFlutterTts(),
+        listenStartTimeout: const Duration(milliseconds: 200),
+        waitForResumed: () async {},
+      );
+
+      final started = await service.startListening(onResult: (_) {});
+      expect(started, isTrue);
+      expect(speech.listenCalls, 1);
+    });
+
+    test(
+      'stopListening cancels startup retry and drops stale callbacks',
+      () async {
+        final speech = _StubSpeechToText()
+          ..permission = true
+          ..listenSequence = [false];
+        final service = PlatformVoiceService(
+          speech: speech,
+          tts: _StubFlutterTts(),
+          listenStartTimeout: const Duration(milliseconds: 200),
+          waitForResumed: () async {},
+        );
+
+        var resultCount = 0;
+        var statusCount = 0;
+        var errorCount = 0;
+
+        final startFuture = service.startListening(
+          onResult: (_) => resultCount++,
+          onStatus: (_) => statusCount++,
+          onError: (_) => errorCount++,
+        );
+
+        // Allow _prepareListening and _speech.listen to run before stopping.
+        await Future<void>.delayed(Duration.zero);
+        await service.stopListening();
+
+        expect(await startFuture, isFalse);
+        expect(speech.listenCalls, 1);
+
+        // Late callbacks from the stopped session must be ignored.
+        speech.onResult?.call(
+          SpeechRecognitionResult([
+            SpeechRecognitionWords('stale', null, 0.9),
+          ], 1),
+        );
+        speech.onStatus?.call('listening');
+        speech.onError?.call(SpeechRecognitionError('error_no_match', false));
+
+        expect(resultCount, 0);
+        expect(statusCount, 0);
+        expect(errorCount, 0);
+      },
+    );
+
     test('returns false when initialize fails and allows retry', () async {
       final speech = _StubSpeechToText()..initResult = false;
       final service = PlatformVoiceService(
         speech: speech,
         tts: _StubFlutterTts(),
-        postPermissionDelay: Duration.zero,
-        retryDelay: Duration.zero,
-        waitForFrame: () async {},
+        listenStartTimeout: const Duration(milliseconds: 10),
+        waitForResumed: () async {},
       );
 
       expect(await service.startListening(onResult: (_) {}), isFalse);
@@ -209,22 +292,8 @@ void main() {
 
   group('LearnScreen with FakeVoiceService', () {
     testWidgets('shows snackbar when speech is unavailable', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = PrefsStorage();
-      await prefs.initState();
-      final storage = QuestionStorage(prefs)..initState();
       final voice = FakeVoiceService()..nextStartResult = false;
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: prefs),
-            ChangeNotifierProvider.value(value: storage),
-            Provider<VoiceService>.value(value: voice),
-          ],
-          child: const MaterialApp(home: LearnScreen()),
-        ),
-      );
+      await tester.pumpWidget(await _buildLearnScreen(voice));
 
       await tester.tap(find.byIcon(Icons.mic_none_outlined));
       await tester.pumpAndSettle();
@@ -238,40 +307,54 @@ void main() {
       );
     });
 
-    testWidgets('starts listening and grades transcript with alternates', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      final prefs = PrefsStorage();
-      await prefs.initState();
-      final storage = QuestionStorage(prefs)..initState();
-      final voice = FakeVoiceService();
+    testWidgets(
+      'ignores partial transcripts and stops listening on final transcript',
+      (tester) async {
+        final voice = FakeVoiceService();
+        await tester.pumpWidget(await _buildLearnScreen(voice));
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider.value(value: prefs),
-            ChangeNotifierProvider.value(value: storage),
-            Provider<VoiceService>.value(value: voice),
-          ],
-          child: const MaterialApp(home: LearnScreen()),
-        ),
-      );
+        await tester.tap(find.byIcon(Icons.mic_none_outlined));
+        await tester.pump();
+        expect(voice.isListening, isTrue);
+
+        // Partial transcript must not advance or close the session early.
+        voice.emitTranscript(
+          const VoiceTranscript(primary: 'partial noise', isFinal: false),
+        );
+        await tester.pump();
+        expect(find.text('I heard: partial noise'), findsNothing);
+        expect(find.text('Next Question'), findsNothing);
+        expect(voice.stopListeningCount, 0);
+
+        voice.emitTranscript(
+          const VoiceTranscript(
+            primary: 'totally wrong answer',
+            alternates: ['totally wrong answer'],
+            isFinal: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(voice.isListening, isFalse);
+        expect(voice.stopListeningCount, greaterThanOrEqualTo(1));
+        expect(find.text('I heard: totally wrong answer'), findsOneWidget);
+        expect(find.text('Next Question'), findsOneWidget);
+      },
+    );
+
+    testWidgets('stops listening when Show Answer is tapped', (tester) async {
+      final voice = FakeVoiceService();
+      await tester.pumpWidget(await _buildLearnScreen(voice));
 
       await tester.tap(find.byIcon(Icons.mic_none_outlined));
       await tester.pump();
       expect(voice.isListening, isTrue);
 
-      voice.emitTranscript(
-        const VoiceTranscript(
-          primary: 'totally wrong answer',
-          alternates: ['totally wrong answer'],
-        ),
-      );
+      await tester.tap(find.text('Show Answer'));
       await tester.pumpAndSettle();
 
-      expect(find.text('I heard: totally wrong answer'), findsOneWidget);
-      expect(find.text('Next Question'), findsOneWidget);
+      expect(voice.isListening, isFalse);
+      expect(voice.stopListeningCount, 1);
     });
   });
 }

@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -70,6 +72,7 @@ const _rightThriceMark = Text(
 
 class _LearnScreenImplState extends State<_LearnScreenImpl> {
   late VoiceService _voiceService;
+  Object? _listenRequest;
 
   var _showAnswerMark = false;
   var _answerMark = _wrongMark;
@@ -289,6 +292,11 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
     await _voiceService.speak(spokenAnswers, locale: 'en-US');
   }
 
+  void _stopActiveListening() {
+    _listenRequest = null;
+    unawaited(_voiceService.stopListening());
+  }
+
   void _resetQuestionState() {
     _answerVisible = false;
     _resultText = '';
@@ -296,11 +304,13 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   }
 
   void _nextQuestion() {
+    _stopActiveListening();
     _resetQuestionState();
     context.read<LearnLogic>().nextQuestion();
   }
 
   void _showAnswer() {
+    _stopActiveListening();
     context.read<LearnLogic>().cancelQuestion();
     setState(() {
       _answerVisible = true;
@@ -308,13 +318,15 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   }
 
   Future<void> startListening() async {
+    final request = Object();
+    _listenRequest = request;
     final listening = await _voiceService.startListening(
       onResult: _onTranscript,
       onStatus: _onSpeechStatus,
       onError: _onSpeechError,
     );
 
-    if (!mounted) return;
+    if (!mounted || !identical(request, _listenRequest)) return;
     if (!listening) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -348,7 +360,8 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   }
 
   void _onTranscript(final VoiceTranscript transcript) {
-    if (!mounted) return;
+    if (!mounted || !transcript.isFinal) return;
+    _stopActiveListening();
     setState(() {
       _resetMicButton();
       _resultText = transcript.primary;
