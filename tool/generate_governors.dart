@@ -20,6 +20,8 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
 
+import 'data_meta.dart';
+
 part 'generate_governors.g.dart';
 
 @JsonSerializable()
@@ -125,4 +127,5 @@ void main(List<String> args) async {
   final encoded = const JsonEncoder.withIndent('  ').convert(governors);
   File(outPath).writeAsStringSync('$encoded\n', flush: true);
   stdout.writeln('Wrote ${governors.length} governors to $outPath');
+  writeDataMeta();
 }

@@ -42,6 +42,9 @@ Map<String, List<Map<String, String>>> get _senatorsAnswersRaw =>
 @JsonLiteral('region_overrides.json', asConst: true)
 Map get _regionOverridesRaw => _$_regionOverridesRawJsonLiteral;
 
+@JsonLiteral('data_meta.json', asConst: true)
+Map<String, String> get _dataMetaRaw => _$_dataMetaRawJsonLiteral;
+
 const _nameSuffixes = <String>{'jr', 'jr.', 'sr', 'sr.', 'ii', 'iii', 'iv'};
 
 class QuestionStorage extends ChangeNotifier {
@@ -55,6 +58,8 @@ class QuestionStorage extends ChangeNotifier {
   final Map<String, Map<String, ElectedPerson>> _representatives = {};
   final Map<String, RegionOverride> _regionOverrides = {};
   UsAnswer? _vacantRepresentative;
+
+  String get dataDate => _dataMetaRaw['dataDate'] ?? '';
 
   List<String> get states {
     var states = _capitals.keys.toList();

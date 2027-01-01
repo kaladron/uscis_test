@@ -12,13 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:json_annotation/json_annotation.dart';
-import 'package:http/http.dart' as http;
-import 'package:xml/xml.dart';
 import 'package:args/args.dart';
+import 'package:http/http.dart' as http;
+import 'package:json_annotation/json_annotation.dart';
+import 'package:xml/xml.dart';
+
+import 'data_meta.dart';
 
 part 'generate_members.g.dart';
 
@@ -46,31 +49,30 @@ class Member {
 const sourceUrl = 'https://clerk.house.gov/xml/lists/MemberData.xml';
 
 void main(List<String> args) async {
-  var parser = ArgParser();
-  parser.addOption('file');
-  parser.addOption('url', defaultsTo: sourceUrl);
+  final parser = ArgParser()
+    ..addOption('file')
+    ..addOption('url', defaultsTo: sourceUrl);
+  final parsed = parser.parse(args);
+  final filePath = parsed.option('file');
+  final url = parsed.option('url')!;
 
-  String contents;
-
-  final network = true;
-
-  if (network) {
-    final response = await http.get(Uri.parse(sourceUrl));
+  final String contents;
+  if (filePath != null) {
+    contents = File(filePath).readAsStringSync();
+  } else {
+    final response = await http.get(Uri.parse(url));
     if (response.statusCode != 200) {
       throw HttpException(
         'Failed to fetch representatives: HTTP ${response.statusCode}',
-        uri: Uri.parse(sourceUrl),
+        uri: Uri.parse(url),
       );
     }
     contents = utf8.decode(response.bodyBytes);
-  } else {
-    final file = File('MemberData.xml');
-    contents = file.readAsStringSync();
   }
 
   final document = XmlDocument.parse(contents);
 
-  var states = <String, List<Member>>{};
+  final states = SplayTreeMap<String, List<Member>>();
 
   for (var member in document.findAllElements('member')) {
     var memberInfoNode = member.findElements('member-info').first;
@@ -110,12 +112,22 @@ void main(List<String> args) async {
     );
   }
 
-  var json = jsonEncode(states);
+  if (states.length != 56) {
+    throw StateError(
+      'Expected 56 states/territories, parsed ${states.length}.',
+    );
+  }
+  for (final members in states.values) {
+    members.sort((a, b) => a.district.compareTo(b.district));
+  }
+
+  final encoded = const JsonEncoder.withIndent('  ').convert(states);
   final outFile = File(
     Platform.script.resolve('../lib/data/representatives.json').toFilePath(),
   );
-  outFile.writeAsStringSync(json, flush: true);
+  outFile.writeAsStringSync('$encoded\n', flush: true);
   stdout.writeln(
     'Wrote representatives for ${states.length} states/territories to ${outFile.path}',
   );
+  writeDataMeta();
 }

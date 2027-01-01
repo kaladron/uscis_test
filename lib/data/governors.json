@@ -1,1 +1,222 @@
-{"Alabama": {"first_name": "Kay", "last_name": "Ivey"}, "Alaska": {"first_name": "Jonathan", "last_name": "Kreiss-Tomkins"}, "Arizona": {"first_name": "Katie", "last_name": "Hobbs"}, "Arkansas": {"first_name": "Sarah", "last_name": "Huckabee Sanders"}, "California": {"first_name": "Gavin", "last_name": "Newsom"}, "Colorado": {"first_name": "Jared", "last_name": "Polis"}, "Connecticut": {"first_name": "Ned", "last_name": "Lamont"}, "Delaware": {"first_name": "Matt", "last_name": "Meyer"}, "Florida": {"first_name": "Ron", "last_name": "DeSantis"}, "Georgia": {"first_name": "Brian", "last_name": "Kemp"}, "Hawaii": {"first_name": "Josh", "last_name": "Green"}, "Idaho": {"first_name": "Brad", "last_name": "Little"}, "Illinois": {"first_name": "JB", "last_name": "Pritzker"}, "Indiana": {"first_name": "Mike", "last_name": "Braun"}, "Iowa": {"first_name": "Kim", "last_name": "Reynolds"}, "Kansas": {"first_name": "Laura", "last_name": "Kelly"}, "Kentucky": {"first_name": "Andy", "last_name": "Beshear"}, "Louisiana": {"first_name": "Jeff", "last_name": "Landry"}, "Maine": {"first_name": "Janet", "last_name": "Mills"}, "Maryland": {"first_name": "Wes", "last_name": "Moore"}, "Massachusetts": {"first_name": "Maura", "last_name": "Healey"}, "Michigan": {"first_name": "Gretchen", "last_name": "Whitmer"}, "Minnesota": {"first_name": "Tim", "last_name": "Walz"}, "Mississippi": {"first_name": "Tate", "last_name": "Reeves"}, "Missouri": {"first_name": "Mike", "last_name": "Kehoe"}, "Montana": {"first_name": "Greg", "last_name": "Gianforte"}, "Nebraska": {"first_name": "Jim", "last_name": "Pillen"}, "Nevada": {"first_name": "Joe", "last_name": "Lombardo"}, "New Hampshire": {"first_name": "Kelly", "last_name": "Ayotte"}, "New Jersey": {"first_name": "Mikie", "last_name": "Sherrill"}, "New Mexico": {"first_name": "Michelle", "last_name": "Lujan Grisham"}, "New York": {"first_name": "Kathy", "last_name": "Hochul"}, "North Carolina": {"first_name": "Josh", "last_name": "Stein"}, "North Dakota": {"first_name": "Kelly", "last_name": "Armstrong"}, "Ohio": {"first_name": "Mike", "last_name": "DeWine"}, "Oklahoma": {"first_name": "Kevin", "last_name": "Stitt"}, "Oregon": {"first_name": "Tina", "last_name": "Kotek"}, "Pennsylvania": {"first_name": "Josh", "last_name": "Shapiro"}, "Rhode Island": {"first_name": "Dan", "last_name": "McKee"}, "South Carolina": {"first_name": "Henry", "last_name": "McMaster"}, "South Dakota": {"first_name": "Larry", "last_name": "Rhoden"}, "Tennessee": {"first_name": "Bill", "last_name": "Lee"}, "Texas": {"first_name": "Greg", "last_name": "Abbott"}, "Utah": {"first_name": "Spencer", "last_name": "Cox"}, "Vermont": {"first_name": "Phil", "last_name": "Scott"}, "Virginia": {"first_name": "Abigail", "last_name": "Spanberger"}, "Washington": {"first_name": "Bob", "last_name": "Ferguson"}, "West Virginia": {"first_name": "Patrick", "last_name": "Morrisey"}, "Wisconsin": {"first_name": "Tony", "last_name": "Evers"}, "Wyoming": {"first_name": "Mark", "last_name": "Gordon"}, "American Samoa": {"first_name": "Pula", "last_name": "Nikolao Pula"}, "Guam": {"first_name": "Lou", "last_name": "Leon Guerrero"}, "Northern Mariana Islands": {"first_name": "David", "last_name": "M. Apatang"}, "Puerto Rico": {"first_name": "Jenniffer", "last_name": "González-Colón"}, "US Virgin Islands": {"first_name": "Albert", "last_name": "Bryan Jr."}}
+{
+  "Alabama": {
+    "first_name": "Kay",
+    "last_name": "Ivey"
+  },
+  "Alaska": {
+    "first_name": "Jonathan",
+    "last_name": "Kreiss-Tomkins"
+  },
+  "American Samoa": {
+    "first_name": "Pula",
+    "last_name": "Nikolao Pula"
+  },
+  "Arizona": {
+    "first_name": "Katie",
+    "last_name": "Hobbs"
+  },
+  "Arkansas": {
+    "first_name": "Sarah",
+    "last_name": "Huckabee Sanders"
+  },
+  "California": {
+    "first_name": "Gavin",
+    "last_name": "Newsom"
+  },
+  "Colorado": {
+    "first_name": "Jared",
+    "last_name": "Polis"
+  },
+  "Connecticut": {
+    "first_name": "Ned",
+    "last_name": "Lamont"
+  },
+  "Delaware": {
+    "first_name": "Matt",
+    "last_name": "Meyer"
+  },
+  "Florida": {
+    "first_name": "Ron",
+    "last_name": "DeSantis"
+  },
+  "Georgia": {
+    "first_name": "Brian",
+    "last_name": "Kemp"
+  },
+  "Guam": {
+    "first_name": "Lou",
+    "last_name": "Leon Guerrero"
+  },
+  "Hawaii": {
+    "first_name": "Josh",
+    "last_name": "Green"
+  },
+  "Idaho": {
+    "first_name": "Brad",
+    "last_name": "Little"
+  },
+  "Illinois": {
+    "first_name": "JB",
+    "last_name": "Pritzker"
+  },
+  "Indiana": {
+    "first_name": "Mike",
+    "last_name": "Braun"
+  },
+  "Iowa": {
+    "first_name": "Kim",
+    "last_name": "Reynolds"
+  },
+  "Kansas": {
+    "first_name": "Laura",
+    "last_name": "Kelly"
+  },
+  "Kentucky": {
+    "first_name": "Andy",
+    "last_name": "Beshear"
+  },
+  "Louisiana": {
+    "first_name": "Jeff",
+    "last_name": "Landry"
+  },
+  "Maine": {
+    "first_name": "Janet",
+    "last_name": "Mills"
+  },
+  "Maryland": {
+    "first_name": "Wes",
+    "last_name": "Moore"
+  },
+  "Massachusetts": {
+    "first_name": "Maura",
+    "last_name": "Healey"
+  },
+  "Michigan": {
+    "first_name": "Jocelyn",
+    "last_name": "Benson"
+  },
+  "Minnesota": {
+    "first_name": "Tim",
+    "last_name": "Walz"
+  },
+  "Mississippi": {
+    "first_name": "Tate",
+    "last_name": "Reeves"
+  },
+  "Missouri": {
+    "first_name": "Mike",
+    "last_name": "Kehoe"
+  },
+  "Montana": {
+    "first_name": "Greg",
+    "last_name": "Gianforte"
+  },
+  "Nebraska": {
+    "first_name": "Jim",
+    "last_name": "Pillen"
+  },
+  "Nevada": {
+    "first_name": "Joe",
+    "last_name": "Lombardo"
+  },
+  "New Hampshire": {
+    "first_name": "Kelly",
+    "last_name": "Ayotte"
+  },
+  "New Jersey": {
+    "first_name": "Mikie",
+    "last_name": "Sherrill"
+  },
+  "New Mexico": {
+    "first_name": "Deb",
+    "last_name": "Haaland"
+  },
+  "New York": {
+    "first_name": "Kathy",
+    "last_name": "Hochul"
+  },
+  "North Carolina": {
+    "first_name": "Josh",
+    "last_name": "Stein"
+  },
+  "North Dakota": {
+    "first_name": "Kelly",
+    "last_name": "Armstrong"
+  },
+  "Northern Mariana Islands": {
+    "first_name": "David",
+    "last_name": "M. Apatang"
+  },
+  "Ohio": {
+    "first_name": "Mike",
+    "last_name": "DeWine"
+  },
+  "Oklahoma": {
+    "first_name": "Kevin",
+    "last_name": "Stitt"
+  },
+  "Oregon": {
+    "first_name": "Tina",
+    "last_name": "Kotek"
+  },
+  "Pennsylvania": {
+    "first_name": "Josh",
+    "last_name": "Shapiro"
+  },
+  "Puerto Rico": {
+    "first_name": "Jenniffer",
+    "last_name": "González-Colón"
+  },
+  "Rhode Island": {
+    "first_name": "Dan",
+    "last_name": "McKee"
+  },
+  "South Carolina": {
+    "first_name": "Henry",
+    "last_name": "McMaster"
+  },
+  "South Dakota": {
+    "first_name": "Larry",
+    "last_name": "Rhoden"
+  },
+  "Tennessee": {
+    "first_name": "Bill",
+    "last_name": "Lee"
+  },
+  "Texas": {
+    "first_name": "Greg",
+    "last_name": "Abbott"
+  },
+  "US Virgin Islands": {
+    "first_name": "Albert",
+    "last_name": "Bryan Jr."
+  },
+  "Utah": {
+    "first_name": "Spencer",
+    "last_name": "Cox"
+  },
+  "Vermont": {
+    "first_name": "Phil",
+    "last_name": "Scott"
+  },
+  "Virginia": {
+    "first_name": "Abigail",
+    "last_name": "Spanberger"
+  },
+  "Washington": {
+    "first_name": "Bob",
+    "last_name": "Ferguson"
+  },
+  "West Virginia": {
+    "first_name": "Patrick",
+    "last_name": "Morrisey"
+  },
+  "Wisconsin": {
+    "first_name": "Tony",
+    "last_name": "Evers"
+  },
+  "Wyoming": {
+    "first_name": "Mark",
+    "last_name": "Gordon"
+  }
+}

@@ -33,6 +33,10 @@ void main() {
       storage.initState();
     });
 
+    test('loads dataDate metadata in YYYY-MM-DD format', () {
+      expect(storage.dataDate, matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
+    });
+
     test('loads 100 questions with 20 over-65 questions', () {
       expect(storage.questions.length, 100);
 
@@ -83,6 +87,14 @@ void main() {
                 isTrue,
                 reason: 'Missing Q$qid for $region ($district)',
               );
+              for (final answer in answers) {
+                expect(
+                  answer.contains('Ã'),
+                  isFalse,
+                  reason:
+                      'UTF-8 mojibake in Q$qid for $region ($district): $answer',
+                );
+              }
             }
           }
         }
