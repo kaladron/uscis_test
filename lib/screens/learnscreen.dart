@@ -14,13 +14,10 @@
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:flutter_tts/flutter_tts.dart';
 import 'package:provider/provider.dart';
-import 'package:speech_to_text/speech_recognition_error.dart';
-import 'package:speech_to_text/speech_recognition_result.dart';
-import 'package:speech_to_text/speech_to_text.dart';
-import 'package:uscis_test/state/learnlogic.dart';
 import 'package:uscis_test/matching/questionchecker.dart';
+import 'package:uscis_test/services/voice_service.dart';
+import 'package:uscis_test/state/learnlogic.dart';
 
 class LearnScreen extends StatelessWidget {
   static const routeName = '/question';
@@ -70,8 +67,7 @@ const _rightThriceMark = Text(
 );
 
 class _LearnScreenImplState extends State<_LearnScreenImpl> {
-  final speech = SpeechToText();
-  final flutterTts = FlutterTts();
+  late VoiceService _voiceService;
 
   var _showAnswerMark = false;
   var _answerMark = _wrongMark;
@@ -84,9 +80,15 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   var _answerVisible = false;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _voiceService = context.read<VoiceService>();
+  }
+
+  @override
   void dispose() {
-    speech.stop();
-    flutterTts.stop();
+    _voiceService.stopListening();
+    _voiceService.stopSpeaking();
     super.dispose();
   }
 
@@ -143,19 +145,20 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
                         endIndent: 5,
                       ),
                     ),
-                    if (!_answerVisible)
+                    if (!_answerVisible) ...[
                       ElevatedButton(
                         onPressed: _showAnswer,
                         child: const Text('Show Answer'),
                       ),
+                      const Spacer(),
+                    ],
                     if (_answerVisible) ...[
                       ElevatedButton(
                         onPressed: _nextQuestion,
                         child: const Text('Next Question'),
                       ),
-                      incorrectAnswer(),
+                      Expanded(child: incorrectAnswer()),
                     ],
-                    const Spacer(),
                     const ProgressCard(),
                   ],
                 ),
@@ -253,13 +256,10 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   );
 
   void _speakAnswers() async {
-    await flutterTts.setLanguage('en-US');
-
-    if (!mounted) return;
     final question = context.read<LearnLogic>().currentQuestion;
     if (question == null) return;
-    var spokenAnswers = question.answers.join('.  ');
-    await flutterTts.speak(spokenAnswers);
+    final spokenAnswers = question.answers.join('.  ');
+    await _voiceService.speak(spokenAnswers, locale: 'en-US');
   }
 
   void _resetQuestionState() {
@@ -281,14 +281,14 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   }
 
   Future<void> startListening() async {
-    final available = await speech.initialize(
-      debugLogging: false,
-      onError: _onSpeechError,
+    final listening = await _voiceService.startListening(
+      onResult: _onTranscript,
       onStatus: _onSpeechStatus,
+      onError: _onSpeechError,
     );
 
     if (!mounted) return;
-    if (!available) {
+    if (!listening) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -304,17 +304,6 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
       _micButtonBackground = Colors.white;
       _micButtonForeground = Colors.red;
     });
-
-    await speech.listen(
-      onResult: resultListener,
-      listenOptions: SpeechListenOptions(
-        listenFor: const Duration(seconds: 5),
-        pauseFor: const Duration(seconds: 5),
-        partialResults: false,
-        cancelOnError: true,
-        listenMode: ListenMode.confirmation,
-      ),
-    );
   }
 
   void _onSpeechStatus(String status) {
@@ -325,18 +314,21 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
     }
   }
 
-  void _onSpeechError(SpeechRecognitionError error) {
-    debugPrint(error.errorMsg);
+  void _onSpeechError(String error) {
+    debugPrint(error);
     if (!mounted) return;
     setState(_resetMicButton);
   }
 
-  void resultListener(final SpeechRecognitionResult result) {
+  void _onTranscript(final VoiceTranscript transcript) {
     if (!mounted) return;
     setState(() {
       _resetMicButton();
-      _resultText = result.recognizedWords;
-      switch (context.read<LearnLogic>().checkAnswer(_resultText)) {
+      _resultText = transcript.primary;
+      switch (context.read<LearnLogic>().checkTranscript(
+        transcript.primary,
+        alternates: transcript.alternates,
+      )) {
         case QuestionStatus.moreNeeded:
           _showResult(
             const Text(

@@ -108,11 +108,14 @@ class LearnLogic extends ChangeNotifier {
     debugPrint('Right Twice: ${rightTwice.toString()}');
     debugPrint('Mastered: ${mastered.toString()}');
 
-    prefs.randomizedQuestions = randomizedQuestions;
-    prefs.workingSet = workingSet;
-    prefs.rightOnce = rightOnce;
-    prefs.rightTwice = rightTwice;
-    prefs.mastered = mastered;
+    prefs.saveStudyState(
+      randomizedQuestions: randomizedQuestions,
+      workingSet: workingSet,
+      rightOnce: rightOnce,
+      rightTwice: rightTwice,
+      mastered: mastered,
+      notify: false,
+    );
 
     return LearnLogic._(
       questions,
@@ -207,7 +210,29 @@ class LearnLogic extends ChangeNotifier {
       throw Exception('Current Question is somehow null!');
     }
 
-    var status = checker.checkAnswer(origAnswer);
+    return _applyCheckResult(checker.checkAnswer(origAnswer), currentQuestion);
+  }
+
+  QuestionStatus checkTranscript(
+    final String primary, {
+    List<String> alternates = const [],
+  }) {
+    final checker = _questionChecker;
+    final currentQuestion = _currentQuestion;
+    if (checker == null || currentQuestion == null) {
+      throw Exception('Current Question is somehow null!');
+    }
+
+    return _applyCheckResult(
+      checker.checkTranscript(primary, alternates: alternates),
+      currentQuestion,
+    );
+  }
+
+  QuestionStatus _applyCheckResult(
+    QuestionStatus status,
+    String currentQuestion,
+  ) {
     debugPrint(status.toString());
 
     switch (status) {

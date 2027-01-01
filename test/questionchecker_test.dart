@@ -352,5 +352,77 @@ void main() {
         expect(rep.isProperNameQuestion, isTrue);
       },
     );
+
+    test('checkTranscript uses alternates for words only, never numbers', () {
+      // Primary match returns immediately without needing alternates.
+      expect(
+        QuestionChecker(
+          questions['95']!,
+        ).checkTranscript('new york', alternates: ['wrong']),
+        QuestionStatus.correctOnce,
+      );
+
+      // Word question recovers from non-numeric alternate while skipping
+      // empty, duplicate, and digit-bearing alternates.
+      expect(
+        QuestionChecker(questions['95']!).checkTranscript(
+          'new pork',
+          alternates: ['', 'new pork', '1787', 'liberty island'],
+        ),
+        QuestionStatus.correctOnce,
+      );
+
+      // Multi-answer rollback: failing alternate does not pollute seen answers.
+      final multi = Question.fromJson('9', {
+        'question': 'Two rights?',
+        'answers': ['life', 'liberty'],
+        'must_answer': 2,
+      });
+      final multiChecker = QuestionChecker(multi);
+      expect(
+        multiChecker.checkTranscript(
+          'life wrong',
+          alternates: ['life bad', 'life liberty'],
+        ),
+        QuestionStatus.correctOnce,
+      );
+
+      // All alternates fail -> incorrect.
+      expect(
+        QuestionChecker(
+          questions['95']!,
+        ).checkTranscript('wrong', alternates: ['also wrong']),
+        QuestionStatus.incorrect,
+      );
+
+      // Numeric/date answers NEVER use alternates.
+      expect(
+        QuestionChecker(
+          questions['19']!,
+        ).checkTranscript('nine', alternates: ['six', '6']),
+        QuestionStatus.incorrect,
+      );
+      final q66 = Question.fromJson('66', {
+        'question': 'When was the Constitution written?',
+        'answers': ['1787'],
+      });
+      expect(
+        QuestionChecker(q66).checkTranscript(
+          '1786',
+          alternates: ['1787', 'seventeen eighty-seven'],
+        ),
+        QuestionStatus.incorrect,
+      );
+      final q99 = Question.fromJson('99', {
+        'question': 'When is Independence Day?',
+        'answers': ['July 4'],
+      });
+      expect(
+        QuestionChecker(
+          q99,
+        ).checkTranscript('July 5', alternates: ['July 4', 'July fourth']),
+        QuestionStatus.incorrect,
+      );
+    });
   });
 }

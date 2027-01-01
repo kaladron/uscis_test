@@ -105,6 +105,27 @@ class PrefsStorage extends ChangeNotifier {
     notifyListeners();
   }
 
+  void saveStudyState({
+    required List<String> randomizedQuestions,
+    required Set<String> workingSet,
+    required Set<String> rightOnce,
+    required Set<String> rightTwice,
+    required Set<String> mastered,
+    bool notify = true,
+  }) {
+    _randomizedQuestions = List<String>.from(randomizedQuestions);
+    _workingSet = Set<String>.from(workingSet);
+    _rightOnce = Set<String>.from(rightOnce);
+    _rightTwice = Set<String>.from(rightTwice);
+    _mastered = Set<String>.from(mastered);
+    _itToPrefs(_randomizedQuestions, randomizedQuestionsKey);
+    _itToPrefs(_workingSet, workingSetKey);
+    _itToPrefs(_rightOnce, rightOnceKey);
+    _itToPrefs(_rightTwice, rightTwiceKey);
+    _itToPrefs(_mastered, masteredKey);
+    if (notify) notifyListeners();
+  }
+
   // Star Handling
   List<String> get starredList => _starredMap.keys.toList();
 

@@ -30,14 +30,20 @@ enum QuestionStatus {
   moreNeeded,
 }
 
+final _digitPattern = RegExp(r'\d');
+
 class QuestionChecker {
   final Question _question;
 
   final _answerChain = AnswerChain();
+  bool _hasNumericAnswer = false;
 
   QuestionChecker(this._question) {
     for (var answer in _question.allAnswers) {
       var keyTokens = getTokens(answer);
+      if (keyTokens.any(_digitPattern.hasMatch)) {
+        _hasNumericAnswer = true;
+      }
       _answerChain.add(keyTokens);
     }
   }
@@ -89,6 +95,42 @@ class QuestionChecker {
     // Return correct
     return QuestionStatus.correctOnce;
   }
+
+  /// Grades a speech transcript, checking [alternates] only for non-numeric
+  /// answers and skipping any alternate containing digits so numbers and dates
+  /// are always graded strictly against the top-1 [primary] transcript.
+  QuestionStatus checkTranscript(
+    final String primary, {
+    List<String> alternates = const [],
+  }) {
+    final savedCount = _rightAnswers.length;
+    final primaryStatus = checkAnswer(primary);
+    if (primaryStatus != QuestionStatus.incorrect || _hasNumericAnswer) {
+      return primaryStatus;
+    }
+
+    _rightAnswers.length = savedCount;
+    return _tryAlternates(primary, alternates, savedCount);
+  }
+
+  QuestionStatus _tryAlternates(
+    String primary,
+    List<String> alternates,
+    int savedCount,
+  ) {
+    for (final alt in alternates) {
+      if (_shouldSkipAlternate(alt, primary)) continue;
+      final status = checkAnswer(alt);
+      if (status != QuestionStatus.incorrect) return status;
+      _rightAnswers.length = savedCount;
+    }
+    return QuestionStatus.incorrect;
+  }
+
+  bool _shouldSkipAlternate(String alt, String primary) =>
+      alt.isEmpty ||
+      alt == primary ||
+      getTokens(alt).any(_digitPattern.hasMatch);
 
   List<String> getTokens(final String input) {
     // Treat hyphenated words as two words for matching.

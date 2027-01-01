@@ -21,6 +21,7 @@ import 'package:uscis_test/state/prefs.dart';
 import 'package:uscis_test/data/question.dart';
 import 'package:uscis_test/screens/splashscreen.dart';
 import 'package:uscis_test/screens/viewscreen.dart';
+import 'package:uscis_test/services/voice_service.dart';
 
 void main() {
   final prefs = PrefsStorage();
@@ -32,6 +33,7 @@ void main() {
           create: (_) => QuestionStorage(prefs),
           lazy: false,
         ),
+        Provider<VoiceService>(create: (_) => PlatformVoiceService()),
       ],
       child: MaterialApp(
         title: 'USCIS Citizenship Test',
