@@ -59,7 +59,7 @@ dart run tool/extract_release_notes.dart < release_notes.md
    ```
 
 4. Publishing the release triggers `.github/workflows/deploy.yml`, which verifies formatting, analysis, complexity, and tests, generates `whatsNewDirectory/whatsnew-en-US`, builds the signed `.aab`, and uploads it to the Play Store **`internal`** track.
-5. Install the build from Play Store **`internal`**, run your on-device smoke checks (including first-tap microphone permission, freshness notice, and `mailto:` reporting), and promote it to **Production** in Play Console.
+5. Install the build from Play Store **`internal`**, run your on-device smoke checks (including first-tap microphone permission, freshness notice, and `mailto:` reporting), and promote it to **both Production and Open testing** in Play Console so the active Open testing track stays in sync.
 
 ## 5. Patching an Active Release Branch (`X.Y.(Z+1)`)
 
@@ -77,7 +77,7 @@ When officials data or an urgent fix must ship before `main` is ready for the ne
 
 3. Wait for GitHub Actions `Build` to pass on `release/X.Y`.
 4. Publish a new GitHub Release targeting `release/X.Y` with tag `vX.Y.(Z+1)` and user-facing notes describing the patch (e.g., *"Updated current U.S. elected officials."*). CI automatically assigns the next strictly higher `versionCode`.
-5. Smoke-test on `internal` and promote to Production.
+5. Smoke-test on `internal` and promote to **both Production and Open testing** in Play Console so the active Open testing track stays in sync.
 
 ## 6. Ad-Hoc Internal Test Builds
 
