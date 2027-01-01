@@ -15,7 +15,10 @@
 import 'package:url_launcher/url_launcher.dart';
 
 const reportEmailAddress = 'jbailey@raspberryginger.com';
-const appVersionDisplay = '1.1.1';
+const appVersionDisplay = String.fromEnvironment(
+  'APP_VERSION',
+  defaultValue: 'dev',
+);
 
 /// Builds a `mailto:` URI pre-filled with question metadata for reporting an
 /// error, using percent-encoding (`%20` rather than `+`) for mail client

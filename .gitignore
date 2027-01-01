@@ -4,6 +4,9 @@ tool/*.xml
 # Coverage information
 coverage/
 
+# Generated Play Store release notes (created by CI from GitHub Release body)
+whatsNewDirectory/
+
 # Miscellaneous
 *.class
 *.log

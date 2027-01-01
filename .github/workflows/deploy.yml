@@ -3,34 +3,47 @@
 name: Deploy to Play Store
 
 on:
-  push:
-    branches:
-      - 'release/*'
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Semantic version name (e.g. 1.1.1 or 1.1.1-rc.1)'
+        required: true
+        type: string
+      whats_new:
+        description: 'Play Store What''s New text (<= 500 chars)'
+        required: false
+        default: 'Internal test build.'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-store-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0  # Needed for proper tagging
-      
+
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          distribution: 'temurin'  # More reliable than microsoft
+          distribution: 'temurin'
           java-version: '17'
           cache: 'gradle'
-      
+
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           cache: true
-      
+
       - name: Print environment versions
         run: |
           echo "Flutter version:"
@@ -54,7 +67,44 @@ jobs:
 
       - name: Run tests
         run: flutter test
-      
+
+      - name: Resolve version and Play Store release notes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          INPUT_VERSION_NAME: ${{ github.event.inputs.version_name }}
+          INPUT_WHATS_NEW: ${{ github.event.inputs.whats_new }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ "$EVENT_NAME" = "release" ]; then
+            if ! printf '%s' "$TAG_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "Error: release tag '$TAG_NAME' must match vX.Y.Z" >&2
+              exit 1
+            fi
+            VERSION_NAME="${TAG_NAME#v}"
+            NOTES_INPUT="$RELEASE_BODY"
+          else
+            if ! printf '%s' "$INPUT_VERSION_NAME" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+              echo "Error: version_name '$INPUT_VERSION_NAME' must match X.Y.Z or X.Y.Z-prerelease" >&2
+              exit 1
+            fi
+            VERSION_NAME="$INPUT_VERSION_NAME"
+            NOTES_INPUT="$INPUT_WHATS_NEW"
+          fi
+
+          if [ "$RUN_NUMBER" -le 43 ]; then
+            echo "Error: RUN_NUMBER ($RUN_NUMBER) must be > 43 (last published versionCode)." >&2
+            exit 1
+          fi
+
+          printf '%s' "$NOTES_INPUT" | dart run tool/extract_release_notes.dart \
+            --output whatsNewDirectory/whatsnew-en-US
+
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$RUN_NUMBER" >> "$GITHUB_ENV"
+          echo "Resolved release version: ${VERSION_NAME}+${RUN_NUMBER}"
+
       # Decode and save the keystore file from base64
       - name: Setup keystore
         run: |
@@ -63,23 +113,20 @@ jobs:
           echo "storePassword=${{ secrets.KEY_STORE_PASSWORD }}" >> android/key.properties
           echo "keyAlias=${{ secrets.ALIAS }}" >> android/key.properties
           echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> android/key.properties
-      
+
       - name: Build app
-        run: flutter build appbundle --release
-          
-      - name: Tag Release
         run: |
-          version_name=${GITHUB_REF##*/}
-          echo "Tagging release with tag $version_name"
-          git tag $version_name release/$version_name
-          git push origin --tags
+          flutter build appbundle --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$VERSION_CODE" \
+            --dart-define="APP_VERSION=$VERSION_NAME"
 
       - name: Clean up keystore
         if: always()
         run: |
           rm -f android/app/upload-keystore.jks
           rm -f android/key.properties
-      
+
       - name: Deploy to Internal
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:

@@ -151,6 +151,10 @@ void main() {
     await tester.tap(find.text(firstQuestionText).first);
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(
+      find.text('Report a problem with this question').first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Report a problem with this question').first);
     await tester.pumpAndSettle();
 
@@ -181,6 +185,8 @@ void main() {
     await tester.tap(find.text('Show Answer'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Report a problem'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Report a problem'));
     await tester.pumpAndSettle();
     expect(launched, hasLength(1));

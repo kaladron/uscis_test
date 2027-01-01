@@ -27,8 +27,8 @@ Guidance for humans and coding agents working on `uscis_test`.
 - `lib/screens/` — top-level screens (`mainscreen.dart`, `learnscreen.dart`, `viewscreen.dart`, `testscreen.dart`, `splashscreen.dart`).
 - `lib/widgets/` — reusable UI widgets (`drawer.dart`).
 - `test/` — unit, data-integrity, and widget tests.
-- `tool/` — data-generator scripts (`generate_governors.dart`, `generate_senators.dart`, `generate_members.dart`) and quality tools.
-- `android/`, `whatsNewDirectory/`, `.github/workflows/` — Android build, Play Store release notes, and CI/deploy workflows.
+- `tool/` — data-generator scripts (`generate_governors.dart`, `generate_senators.dart`, `generate_members.dart`) and quality/release tools (`check_complexity.dart`, `check_coverage.dart`, `extract_release_notes.dart`).
+- `android/`, `.github/workflows/` — Android build and CI/deploy workflows.
 
 ## 4. Development, Codegen & Verification Commands
 
@@ -63,9 +63,9 @@ dart run tool/check_coverage.dart
 ## 5. Versioning Rules
 
 - Refer to releases in docs and PRs by **semantic version (`X.Y.Z`)** only.
-- The Android `versionCode` (the `+N` suffix in `pubspec.yaml`, e.g., `1.1.0+43`) must **strictly increase** on every Play Store upload.
-- **Never** reset `+N` back to `+1` when bumping `X.Y.Z`.
-- See `releasing.md` for release steps.
+- Releases are driven by Git tags (`vX.Y.Z`) published as GitHub Releases on `release/X.Y` branches: CI passes `--build-name=X.Y.Z` and `--dart-define=APP_VERSION=X.Y.Z`, and sets `--build-number` from `deploy.yml`'s monotonic `github.run_number` (guarded to stay above `43`).
+- Do **not** commit manual `pubspec.yaml` version bumps for routine releases, and never rename `.github/workflows/deploy.yml` without adjusting the `versionCode` floor/offset.
+- See [RELEASING.md](RELEASING.md) for full release and patch-branch steps.
 
 ## 6. Copyright, License & CLA Convention
 
@@ -92,5 +92,6 @@ Before cutting any release to the Play Store (or Production Web):
 - [ ] Check USCIS Federal Register notices for civics test updates or 2008 sunset eligibility.
 - [ ] Update release notes, store listing copy, screenshots, icons/feature graphic, and any voluntary AI-imagery credit.
 - [ ] Review Play Console **Android Vitals** (crashes/ANRs) and verify **Data Safety** declarations match actual permissions and offline behavior.
-- [ ] Confirm monotonic `version: X.Y.Z+N` bump in `pubspec.yaml`.
+- [ ] Validate concise plain-text Play Store "What's New" notes (`<= 500` chars) with `dart run tool/extract_release_notes.dart`.
+- [ ] Confirm `release/X.Y` branch and `vX.Y.Z` tag follow [RELEASING.md](RELEASING.md) (do not rename `deploy.yml` without updating the `versionCode` floor).
 - [ ] Verify all automated checks pass: `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, complexity `<= 10`, `flutter test --coverage --branch-coverage`, and the CI release build.
