@@ -13,6 +13,7 @@ Guidance for humans and coding agents working on `uscis_test`.
 - **Unsigned commits:** Always commit without GPG signing (`git commit --no-gpg-sign`).
 - **Review before committing:** Always present the proposed commit message and wait for explicit approval before running `git commit`, giving the maintainer a chance to inspect the diff.
 - **No unapproved pushes:** Never run `git push` without explicit approval.
+- **Commit messages (50/72):** Use an imperative subject line of at most 50 characters (never exceeding GitHub's 72-character limit) with no trailing period, followed by a blank line and a body wrapped at 72 characters. Explain *why* the change was made rather than itemizing individual technical edits, and explicitly note any latent bugs fixed.
 - **Self-contained history & docs:** Never mention private planning phases or step numbers in commit messages or durable repository files (`AGENTS.md`, `DESIGN.md`, `README.md`, code comments). Write messages and docs so any public contributor can understand them without external plans.
 - **Reviewable diffs:** Keep hand-written changes small (~150–300 lines). Isolate mechanical moves, platform scaffolds, and regenerated JSON/`*.g.dart` commits separately.
 
@@ -22,7 +23,7 @@ Guidance for humans and coding agents working on `uscis_test`.
 - `lib/data/` — JSON question and officials banks (`2008.json`, `capitals.json`, `data_meta.json`, `governors.json`, `region_overrides.json`, `representatives.json`, `senators.json`, `us.json`), data models & `QuestionStorage` (`question.dart`), and generated `@JsonLiteral` output (`question.g.dart`).
 - `lib/matching/` — answer grading (`answerchain.dart`, `number_normalizer.dart`, `questionchecker.dart`, `stemmer/stopwords.dart`).
 - `lib/state/` — preferences and study state machines (`prefs.dart`, `learnlogic.dart`).
-- `lib/services/` — platform abstractions (e.g., voice/STT/TTS).
+- `lib/services/` — platform abstractions (e.g., voice/STT/TTS, external link launching).
 - `lib/screens/` — top-level screens (`mainscreen.dart`, `learnscreen.dart`, `viewscreen.dart`, `testscreen.dart`, `splashscreen.dart`).
 - `lib/widgets/` — reusable UI widgets (`drawer.dart`).
 - `test/` — unit, data-integrity, and widget tests.
