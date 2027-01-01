@@ -48,7 +48,7 @@ jobs:
       - name: Configure LCOV for Dart branch coverage
         run: echo "check_data_consistency = 0" >> ~/.lcovrc
       - name: Report code coverage
-        uses: zgosalvez/github-actions-report-lcov@eda775f552bfb2bffbdedea26f19dfb8c24a1648 # v4
+        uses: zgosalvez/github-actions-report-lcov@2a73236a4b2d358e5a9e98f2bf91029b915bc484 # v7.2.4
         with:
           coverage-files: coverage/lcov.info
           minimum-coverage: 70
