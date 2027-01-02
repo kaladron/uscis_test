@@ -18,6 +18,10 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PrefsStorage extends ChangeNotifier {
+  static const schemaVersionKey = 'prefsSchemaVersion';
+  static const currentSchemaVersion = 1;
+  static const defaultLegacyNamespace = '2008';
+
   static const rightOnceKey = 'rightonce';
   static const rightTwiceKey = 'righttwice';
   static const masteredKey = 'mastered';
@@ -28,7 +32,26 @@ class PrefsStorage extends ChangeNotifier {
   static const regionKey = 'region';
   static const starredKey = 'starred';
 
+  static const legacyStudyKeys = <String>[
+    rightOnceKey,
+    rightTwiceKey,
+    masteredKey,
+    workingSetKey,
+    randomizedQuestionsKey,
+    starredKey,
+  ];
+
+  static const regionRenames = <String, String>{
+    'Virgin Islands': 'US Virgin Islands',
+  };
+
+  static String namespacedKey(String namespace, String key) =>
+      '$namespace.$key';
+
   late SharedPreferences _prefs;
+
+  int _schemaVersion = 0;
+  final String _studyNamespace = defaultLegacyNamespace;
 
   late bool _over65Only;
   String? _region;
@@ -40,6 +63,10 @@ class PrefsStorage extends ChangeNotifier {
   late Set<String> _rightOnce;
   late Set<String> _rightTwice;
   late Set<String> _mastered;
+
+  int get schemaVersion => _schemaVersion;
+
+  String _studyKey(String key) => namespacedKey(_studyNamespace, key);
 
   bool get over65Only => _over65Only;
   set over65Only(final bool value) {
@@ -73,35 +100,35 @@ class PrefsStorage extends ChangeNotifier {
   Set<String>? get workingSet => _workingSet;
   set workingSet(final Set<String>? input) {
     _workingSet = input == null ? null : Set<String>.from(input);
-    _itToPrefs(_workingSet, workingSetKey);
+    _itToPrefs(_workingSet, _studyKey(workingSetKey));
     notifyListeners();
   }
 
   List<String>? get randomizedQuestions => _randomizedQuestions;
   set randomizedQuestions(final List<String>? input) {
     _randomizedQuestions = input == null ? null : List<String>.from(input);
-    _itToPrefs(_randomizedQuestions, randomizedQuestionsKey);
+    _itToPrefs(_randomizedQuestions, _studyKey(randomizedQuestionsKey));
     notifyListeners();
   }
 
   Set<String> get rightOnce => _rightOnce;
   set rightOnce(final Set<String> input) {
     _rightOnce = Set<String>.from(input);
-    _itToPrefs(_rightOnce, rightOnceKey);
+    _itToPrefs(_rightOnce, _studyKey(rightOnceKey));
     notifyListeners();
   }
 
   Set<String> get rightTwice => _rightTwice;
   set rightTwice(final Set<String> input) {
     _rightTwice = Set<String>.from(input);
-    _itToPrefs(_rightTwice, rightTwiceKey);
+    _itToPrefs(_rightTwice, _studyKey(rightTwiceKey));
     notifyListeners();
   }
 
   Set<String> get mastered => _mastered;
   set mastered(final Set<String> input) {
     _mastered = Set<String>.from(input);
-    _itToPrefs(_mastered, masteredKey);
+    _itToPrefs(_mastered, _studyKey(masteredKey));
     notifyListeners();
   }
 
@@ -118,11 +145,11 @@ class PrefsStorage extends ChangeNotifier {
     _rightOnce = Set<String>.from(rightOnce);
     _rightTwice = Set<String>.from(rightTwice);
     _mastered = Set<String>.from(mastered);
-    _itToPrefs(_randomizedQuestions, randomizedQuestionsKey);
-    _itToPrefs(_workingSet, workingSetKey);
-    _itToPrefs(_rightOnce, rightOnceKey);
-    _itToPrefs(_rightTwice, rightTwiceKey);
-    _itToPrefs(_mastered, masteredKey);
+    _itToPrefs(_randomizedQuestions, _studyKey(randomizedQuestionsKey));
+    _itToPrefs(_workingSet, _studyKey(workingSetKey));
+    _itToPrefs(_rightOnce, _studyKey(rightOnceKey));
+    _itToPrefs(_rightTwice, _studyKey(rightTwiceKey));
+    _itToPrefs(_mastered, _studyKey(masteredKey));
     if (notify) notifyListeners();
   }
 
@@ -141,28 +168,83 @@ class PrefsStorage extends ChangeNotifier {
     } else {
       _starredMap.remove(qnum);
     }
-    _prefs.setStringList(starredKey, _starredMap.keys.toList());
+    _prefs.setStringList(_studyKey(starredKey), _starredMap.keys.toList());
     notifyListeners();
   }
 
   Future<void> initState() async {
     _prefs = await SharedPreferences.getInstance();
-    _over65Only = _prefs.getBool(over65Key) ?? false;
+    await _migrateIfNeeded();
 
-    _region = _prefs.getString(regionKey);
-    _district = _prefs.getString(districtKey);
+    _over65Only = _readBool(over65Key) ?? false;
+    _region = _readString(regionKey);
+    _district = _readString(districtKey);
 
     _starredMap.clear();
-    final starredList = _prefs.getStringList(starredKey) ?? [];
+    final starredList = _readStringList(_studyKey(starredKey)) ?? [];
     for (var i in starredList) {
       _starredMap[i] = true;
     }
 
-    _workingSet = _prefs.getStringList(workingSetKey)?.toSet();
-    _randomizedQuestions = _prefs.getStringList(randomizedQuestionsKey);
-    _rightOnce = _prefs.getStringList(rightOnceKey)?.toSet() ?? {};
-    _rightTwice = _prefs.getStringList(rightTwiceKey)?.toSet() ?? {};
-    _mastered = _prefs.getStringList(masteredKey)?.toSet() ?? {};
+    _workingSet = _readStringList(_studyKey(workingSetKey))?.toSet();
+    _randomizedQuestions = _readStringList(_studyKey(randomizedQuestionsKey));
+    _rightOnce = _readStringList(_studyKey(rightOnceKey))?.toSet() ?? {};
+    _rightTwice = _readStringList(_studyKey(rightTwiceKey))?.toSet() ?? {};
+    _mastered = _readStringList(_studyKey(masteredKey))?.toSet() ?? {};
+  }
+
+  Future<void> _migrateIfNeeded() async {
+    final storedVersion = _readInt(schemaVersionKey) ?? 0;
+    if (storedVersion >= currentSchemaVersion) {
+      _schemaVersion = storedVersion;
+      return;
+    }
+    await _migrateToV1();
+  }
+
+  Future<void> _migrateToV1() async {
+    for (final key in legacyStudyKeys) {
+      if (!_prefs.containsKey(key)) continue;
+      final targetKey = namespacedKey(defaultLegacyNamespace, key);
+      if (!_prefs.containsKey(targetKey)) {
+        final values = _readStringList(key);
+        if (values != null) {
+          await _prefs.setStringList(targetKey, values);
+        }
+      }
+      await _prefs.remove(key);
+    }
+
+    final currentRegion = _readString(regionKey);
+    final renamedRegion = regionRenames[currentRegion];
+    if (renamedRegion != null) {
+      await _prefs.setString(regionKey, renamedRegion);
+    }
+
+    await _prefs.setInt(schemaVersionKey, currentSchemaVersion);
+    _schemaVersion = currentSchemaVersion;
+  }
+
+  int? _readInt(String key) {
+    final value = _prefs.get(key);
+    return value is int ? value : null;
+  }
+
+  bool? _readBool(String key) {
+    final value = _prefs.get(key);
+    return value is bool ? value : null;
+  }
+
+  String? _readString(String key) {
+    final value = _prefs.get(key);
+    return value is String ? value : null;
+  }
+
+  List<String>? _readStringList(String key) {
+    final value = _prefs.get(key);
+    if (value is List<String>) return List<String>.from(value);
+    if (value is List) return value.whereType<String>().toList();
+    return null;
   }
 
   void _itToPrefs(final Iterable<String>? input, final String key) {
