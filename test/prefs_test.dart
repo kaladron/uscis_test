@@ -47,6 +47,8 @@ void main() {
         expect(prefs.schemaVersion, PrefsStorage.currentSchemaVersion);
         expect(raw.getInt(PrefsStorage.schemaVersionKey), 1);
         expect(prefs.testVersion, TestVersion.v2025);
+        expect(prefs.needsTestVersionPrompt, isFalse);
+        expect(prefs.needsDistrictConfirmation, isFalse);
         expect(raw.containsKey(PrefsStorage.testVersionKey), isFalse);
         for (final key in PrefsStorage.legacyStudyKeys) {
           expect(raw.containsKey(key), isFalse);
@@ -87,6 +89,8 @@ void main() {
         final raw = await SharedPreferences.getInstance();
         expect(prefs.schemaVersion, 1);
         expect(prefs.testVersion, TestVersion.v2008);
+        expect(prefs.needsTestVersionPrompt, isTrue);
+        expect(prefs.needsDistrictConfirmation, isTrue);
         expect(raw.getString(PrefsStorage.testVersionKey), '2008');
         expect(raw.getInt(PrefsStorage.schemaVersionKey), 1);
         for (final key in PrefsStorage.legacyStudyKeys) {
@@ -174,9 +178,61 @@ void main() {
         final keepExplicit = PrefsStorage();
         await keepExplicit.initState();
         expect(keepExplicit.testVersion, TestVersion.v2025);
+        expect(keepExplicit.needsTestVersionPrompt, isFalse);
         expect(keepExplicit.mastered, isEmpty);
       },
     );
+
+    test('completes test-version and redistricting prompts cleanly', () async {
+      SharedPreferences.setMockInitialValues({
+        PrefsStorage.masteredKey: ['1'],
+        PrefsStorage.regionKey: 'California',
+        PrefsStorage.districtKey: '1st',
+      });
+      final prefs = PrefsStorage();
+      await prefs.initState();
+
+      var notifications = 0;
+      prefs.addListener(() => notifications++);
+
+      expect(prefs.needsTestVersionPrompt, isTrue);
+      expect(prefs.needsDistrictConfirmation, isTrue);
+
+      // Keeping 2008 clears the pending prompt and notifies once.
+      prefs.completeTestVersionPrompt(TestVersion.v2008);
+      expect(prefs.needsTestVersionPrompt, isFalse);
+      expect(prefs.testVersion, TestVersion.v2008);
+      expect(notifications, 1);
+
+      // Re-acknowledging district prompt after it is confirmed is a no-op.
+      prefs.acknowledgeDistrictPrompt();
+      expect(prefs.needsDistrictConfirmation, isFalse);
+      expect(notifications, 2);
+      prefs.acknowledgeDistrictPrompt();
+      expect(notifications, 2);
+
+      // Updating region/district when prompt is pending marks it confirmed.
+      SharedPreferences.setMockInitialValues({
+        PrefsStorage.regionKey: 'Oregon',
+        PrefsStorage.districtKey: '1st',
+      });
+      final updated = PrefsStorage();
+      await updated.initState();
+      expect(updated.needsDistrictConfirmation, isTrue);
+      updated.district = '2nd';
+      expect(updated.needsDistrictConfirmation, isFalse);
+
+      // Setting a pending prompt and switching version clears it too.
+      SharedPreferences.setMockInitialValues({
+        PrefsStorage.masteredKey: ['1'],
+      });
+      final switched = PrefsStorage();
+      await switched.initState();
+      expect(switched.needsTestVersionPrompt, isTrue);
+      switched.testVersion = TestVersion.v2025;
+      expect(switched.needsTestVersionPrompt, isFalse);
+      expect(switched.testVersion, TestVersion.v2025);
+    });
 
     test(
       'handles corrupt primitive and list values safely during migration',

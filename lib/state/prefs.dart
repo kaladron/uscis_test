@@ -23,6 +23,9 @@ class PrefsStorage extends ChangeNotifier {
   static const currentSchemaVersion = 1;
   static const defaultLegacyNamespace = '2008';
   static const testVersionKey = 'testVersion';
+  static const testVersionPromptPendingKey = 'testVersionPromptPending';
+  static const districtPromptEpochKey = 'districtPromptEpoch';
+  static const currentRedistrictingEpoch = 1;
   static const defaultNewInstallVersion = TestVersion.v2025;
 
   static const rightOnceKey = 'rightonce';
@@ -55,6 +58,8 @@ class PrefsStorage extends ChangeNotifier {
 
   int _schemaVersion = 0;
   TestVersion _testVersion = defaultNewInstallVersion;
+  bool _needsTestVersionPrompt = false;
+  int _districtPromptEpoch = 0;
 
   late bool _over65Only;
   String? _region;
@@ -69,13 +74,46 @@ class PrefsStorage extends ChangeNotifier {
 
   int get schemaVersion => _schemaVersion;
 
+  bool get needsTestVersionPrompt => _needsTestVersionPrompt;
+
+  bool get needsDistrictConfirmation =>
+      _region != null && _districtPromptEpoch < currentRedistrictingEpoch;
+
   TestVersion get testVersion => _testVersion;
   set testVersion(final TestVersion value) {
-    if (_testVersion == value) return;
+    final promptCleared = _clearPendingTestVersionPrompt();
+    if (_testVersion == value) {
+      if (promptCleared) notifyListeners();
+      return;
+    }
     _prefs.setString(testVersionKey, value.storageKey);
     _testVersion = value;
     _loadStudyState();
     notifyListeners();
+  }
+
+  void completeTestVersionPrompt(final TestVersion chosen) {
+    testVersion = chosen;
+  }
+
+  void acknowledgeDistrictPrompt() {
+    if (_markDistrictConfirmed()) {
+      notifyListeners();
+    }
+  }
+
+  bool _clearPendingTestVersionPrompt() {
+    if (!_needsTestVersionPrompt) return false;
+    _needsTestVersionPrompt = false;
+    _prefs.setBool(testVersionPromptPendingKey, false);
+    return true;
+  }
+
+  bool _markDistrictConfirmed() {
+    if (_districtPromptEpoch >= currentRedistrictingEpoch) return false;
+    _districtPromptEpoch = currentRedistrictingEpoch;
+    _prefs.setInt(districtPromptEpochKey, currentRedistrictingEpoch);
+    return true;
   }
 
   String _studyKey(String key) => namespacedKey(_testVersion.storageKey, key);
@@ -93,6 +131,7 @@ class PrefsStorage extends ChangeNotifier {
       _prefs.remove(regionKey);
     } else {
       _prefs.setString(regionKey, value);
+      _markDistrictConfirmed();
     }
     _region = value;
     notifyListeners();
@@ -104,6 +143,7 @@ class PrefsStorage extends ChangeNotifier {
       _prefs.remove(districtKey);
     } else {
       _prefs.setString(districtKey, value);
+      _markDistrictConfirmed();
     }
     _district = value;
     notifyListeners();
@@ -191,6 +231,8 @@ class PrefsStorage extends ChangeNotifier {
     _testVersion =
         TestVersion.fromStorageKey(_readString(testVersionKey)) ??
         defaultNewInstallVersion;
+    _needsTestVersionPrompt = _readBool(testVersionPromptPendingKey) ?? false;
+    _districtPromptEpoch = _readInt(districtPromptEpochKey) ?? 0;
     _over65Only = _readBool(over65Key) ?? false;
     _region = _readString(regionKey);
     _district = _readString(districtKey);
@@ -222,6 +264,23 @@ class PrefsStorage extends ChangeNotifier {
   }
 
   Future<void> _migrateToV1() async {
+    final foundLegacyStudyData = await _migrateLegacyStudyKeys();
+    if (foundLegacyStudyData && !_prefs.containsKey(testVersionKey)) {
+      await _prefs.setString(testVersionKey, TestVersion.v2008.storageKey);
+      await _prefs.setBool(testVersionPromptPendingKey, true);
+    }
+
+    final currentRegion = _readString(regionKey);
+    final renamedRegion = regionRenames[currentRegion];
+    if (renamedRegion != null) {
+      await _prefs.setString(regionKey, renamedRegion);
+    }
+
+    await _prefs.setInt(schemaVersionKey, currentSchemaVersion);
+    _schemaVersion = currentSchemaVersion;
+  }
+
+  Future<bool> _migrateLegacyStudyKeys() async {
     var foundLegacyStudyData = false;
     for (final key in legacyStudyKeys) {
       final targetKey = namespacedKey(defaultLegacyNamespace, key);
@@ -238,19 +297,7 @@ class PrefsStorage extends ChangeNotifier {
       }
       await _prefs.remove(key);
     }
-
-    if (foundLegacyStudyData && !_prefs.containsKey(testVersionKey)) {
-      await _prefs.setString(testVersionKey, TestVersion.v2008.storageKey);
-    }
-
-    final currentRegion = _readString(regionKey);
-    final renamedRegion = regionRenames[currentRegion];
-    if (renamedRegion != null) {
-      await _prefs.setString(regionKey, renamedRegion);
-    }
-
-    await _prefs.setInt(schemaVersionKey, currentSchemaVersion);
-    _schemaVersion = currentSchemaVersion;
+    return foundLegacyStudyData;
   }
 
   int? _readInt(String key) {

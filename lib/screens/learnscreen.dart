@@ -73,6 +73,7 @@ const _rightThriceMark = Text(
 class _LearnScreenImplState extends State<_LearnScreenImpl> {
   late VoiceService _voiceService;
   Object? _listenRequest;
+  final _typedController = TextEditingController();
 
   var _showAnswerMark = false;
   var _answerMark = _wrongMark;
@@ -81,6 +82,7 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   Color _micButtonForeground = Colors.white;
 
   var _resultText = '';
+  var _lastWasTyped = false;
 
   var _answerVisible = false;
 
@@ -92,6 +94,7 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
 
   @override
   void dispose() {
+    _typedController.dispose();
     _voiceService.stopListening();
     _voiceService.stopSpeaking();
     super.dispose();
@@ -154,6 +157,36 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
                         ),
                       ),
                       if (!_answerVisible) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  key: const ValueKey('typed-answer-field'),
+                                  controller: _typedController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Or type your answer',
+                                    border: OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _submitTypedAnswer(),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                key: const ValueKey('typed-answer-submit'),
+                                onPressed: _submitTypedAnswer,
+                                child: const Text('Check'),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         ElevatedButton(
                           onPressed: _showAnswer,
                           child: const Text('Show Answer'),
@@ -231,7 +264,10 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (_resultText != '')
-                              Text('I heard: $_resultText'),
+                              Text(
+                                '${_lastWasTyped ? 'You answered' : 'I heard'}: '
+                                '$_resultText',
+                              ),
                             for (var i in question.answers) Text('• $i'),
                           ],
                         ),
@@ -300,6 +336,8 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
   void _resetQuestionState() {
     _answerVisible = false;
     _resultText = '';
+    _lastWasTyped = false;
+    _typedController.clear();
     _resetMicButton();
   }
 
@@ -359,16 +397,35 @@ class _LearnScreenImplState extends State<_LearnScreenImpl> {
     setState(_resetMicButton);
   }
 
+  void _submitTypedAnswer() {
+    final text = _typedController.text.trim();
+    if (text.isEmpty) return;
+    _stopActiveListening();
+    _typedController.clear();
+    final status = context.read<LearnLogic>().checkAnswer(text);
+    _applyStatusResult(text, status, isTyped: true);
+  }
+
   void _onTranscript(final VoiceTranscript transcript) {
     if (!mounted || !transcript.isFinal) return;
     _stopActiveListening();
+    final status = context.read<LearnLogic>().checkTranscript(
+      transcript.primary,
+      alternates: transcript.alternates,
+    );
+    _applyStatusResult(transcript.primary, status, isTyped: false);
+  }
+
+  void _applyStatusResult(
+    String input,
+    QuestionStatus status, {
+    required bool isTyped,
+  }) {
     setState(() {
       _resetMicButton();
-      _resultText = transcript.primary;
-      switch (context.read<LearnLogic>().checkTranscript(
-        transcript.primary,
-        alternates: transcript.alternates,
-      )) {
+      _resultText = input;
+      _lastWasTyped = isTyped;
+      switch (status) {
         case QuestionStatus.moreNeeded:
           _showResult(
             const Text(

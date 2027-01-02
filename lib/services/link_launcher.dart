@@ -15,6 +15,9 @@
 import 'package:url_launcher/url_launcher.dart';
 
 const reportEmailAddress = 'jbailey@raspberryginger.com';
+final Uri findRepresentativeUri = Uri.parse(
+  'https://www.house.gov/representatives/find-your-representative',
+);
 const appVersionDisplay = String.fromEnvironment(
   'APP_VERSION',
   defaultValue: 'dev',
@@ -59,6 +62,8 @@ class LinkLauncher {
       launchUrl(uri, mode: LaunchMode.externalApplication);
 
   Future<bool> open(Uri uri) => _launcher(uri);
+
+  Future<bool> openFindRepresentative() => open(findRepresentativeUri);
 
   Future<bool> reportQuestion({
     required String questionNumber,

@@ -216,6 +216,108 @@ void main() {
     expect(find.text('Practice Progress'), findsNothing);
   });
 
+  testWidgets('MainScreen shows one-time upgrade and redistricting prompts', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    try {
+      final (prefs, storage, voice, launched) = await _createAppDeps(
+        initialPrefs: {
+          PrefsStorage.masteredKey: ['1'],
+          PrefsStorage.regionKey: 'California',
+          PrefsStorage.districtKey: '1st',
+        },
+      );
+      await tester.pumpWidget(
+        _wrapApp(
+          prefs: prefs,
+          storage: storage,
+          voice: voice,
+          launched: launched,
+          home: const MainScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Which test are you taking?'), findsOneWidget);
+      expect(find.text('Please re-confirm your district'), findsOneWidget);
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      await tester.tap(find.text('Find on house.gov'));
+      await tester.pumpAndSettle();
+      expect(launched, [findRepresentativeUri]);
+
+      await tester.tap(find.text('Looks right'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please re-confirm your district'), findsNothing);
+      expect(prefs.needsDistrictConfirmation, isFalse);
+
+      await tester.tap(find.text('Use 2025 Test'));
+      await tester.pumpAndSettle();
+      expect(find.text('Which test are you taking?'), findsNothing);
+      expect(prefs.needsTestVersionPrompt, isFalse);
+      expect(prefs.testVersion, TestVersion.v2025);
+      expect(find.text('Review the 2025 exam questions.'), findsOneWidget);
+    } finally {
+      handle.dispose();
+    }
+  });
+
+  testWidgets('LearnScreen typed-answer fallback grades wrong and right', (
+    tester,
+  ) async {
+    final (prefs, storage, voice, launched) = await _createAppDeps();
+    final allOther = storage.questions.keys.where((k) => k != '2').toSet();
+    prefs.saveStudyState(
+      randomizedQuestions: const [],
+      workingSet: const {'2'},
+      rightOnce: const {},
+      rightTwice: const {},
+      mastered: allOther,
+      notify: false,
+    );
+
+    await tester.pumpWidget(
+      _wrapApp(
+        prefs: prefs,
+        storage: storage,
+        voice: voice,
+        launched: launched,
+        home: const LearnScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Empty input is ignored.
+    await tester.tap(find.byKey(const ValueKey('typed-answer-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Show Answer'), findsOneWidget);
+
+    // Wrong typed answer reveals answers labeled "You answered:".
+    await tester.enterText(
+      find.byKey(const ValueKey('typed-answer-field')),
+      'wrong guess',
+    );
+    await tester.tap(find.byKey(const ValueKey('typed-answer-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('You answered: wrong guess'), findsOneWidget);
+    expect(find.text('Next Question'), findsOneWidget);
+
+    // Advance and submit the right typed answer to advance streak.
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('typed-answer-field')),
+      'Constitution',
+    );
+    await tester.tap(find.byKey(const ValueKey('typed-answer-submit')));
+    await tester.pumpAndSettle();
+    expect(prefs.rightOnce, {'2'});
+  });
+
   group('Accessibility guidelines', () {
     for (final entry in <(String, Widget)>[
       ('MainScreen', const MainScreen()),

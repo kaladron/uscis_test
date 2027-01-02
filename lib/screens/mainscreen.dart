@@ -16,6 +16,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:uscis_test/data/question.dart';
+import 'package:uscis_test/services/link_launcher.dart';
 import 'package:uscis_test/widgets/drawer.dart';
 import 'package:uscis_test/screens/learnscreen.dart';
 import 'package:uscis_test/state/prefs.dart';
@@ -40,6 +41,7 @@ class MainScreen extends StatelessWidget {
 
   @override
   Widget build(final BuildContext context) {
+    final prefs = context.watch<PrefsStorage>();
     final dataDate = context.watch<QuestionStorage>().dataDate;
     return Scaffold(
       appBar: AppBar(title: const Text('US Citizenship Exam Prep')),
@@ -49,6 +51,14 @@ class MainScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (prefs.needsTestVersionPrompt) ...[
+              _TestVersionUpgradeCard(prefs: prefs),
+              const SizedBox(height: 8),
+            ],
+            if (prefs.needsDistrictConfirmation) ...[
+              _DistrictConfirmCard(prefs: prefs),
+              const SizedBox(height: 8),
+            ],
             Card(
               child: InkWell(
                 onTap: () {
@@ -58,9 +68,7 @@ class MainScreen extends StatelessWidget {
                   leading: const Icon(Icons.pageview),
                   title: const Text('Review Questions'),
                   subtitle: Text(
-                    'Review the '
-                    '${context.watch<PrefsStorage>().testVersion.yearLabel} '
-                    'exam questions.',
+                    'Review the ${prefs.testVersion.yearLabel} exam questions.',
                   ),
                 ),
               ),
@@ -107,16 +115,105 @@ class MainScreen extends StatelessWidget {
             onTap: () => Scaffold.of(context).openDrawer(),
             child: ListTile(
               leading: const Icon(Icons.my_location),
-              title: Text(
-                locationText(
-                  context.watch<PrefsStorage>().region,
-                  context.watch<PrefsStorage>().district,
-                ),
-              ),
+              title: Text(locationText(prefs.region, prefs.district)),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _TestVersionUpgradeCard extends StatelessWidget {
+  final PrefsStorage prefs;
+
+  const _TestVersionUpgradeCard({required this.prefs});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Which test are you taking?',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Applicants who filed Form N-400 on or after October 20, 2025 '
+            'take the 2025 test (128 questions). Earlier filers take the '
+            '2008 test (100 questions). Your existing 2008 progress is '
+            'saved separately.',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              ElevatedButton(
+                onPressed: () =>
+                    prefs.completeTestVersionPrompt(TestVersion.v2025),
+                child: const Text('Use 2025 Test'),
+              ),
+              TextButton(
+                onPressed: () =>
+                    prefs.completeTestVersionPrompt(TestVersion.v2008),
+                child: const Text('Keep 2008 Test'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _DistrictConfirmCard extends StatelessWidget {
+  final PrefsStorage prefs;
+
+  const _DistrictConfirmCard({required this.prefs});
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Please re-confirm your district',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Redistricting can change congressional districts. Current '
+            'selection: ${locationText(prefs.region, prefs.district)}.',
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              TextButton.icon(
+                onPressed: () =>
+                    context.read<LinkLauncher>().openFindRepresentative(),
+                icon: const Icon(Icons.open_in_new, size: 18),
+                label: const Text('Find on house.gov'),
+              ),
+              TextButton(
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                child: const Text('Change'),
+              ),
+              ElevatedButton(
+                onPressed: prefs.acknowledgeDistrictPrompt,
+                child: const Text('Looks right'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }
