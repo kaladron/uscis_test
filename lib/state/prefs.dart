@@ -16,11 +16,14 @@ import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uscis_test/data/test_version.dart';
 
 class PrefsStorage extends ChangeNotifier {
   static const schemaVersionKey = 'prefsSchemaVersion';
   static const currentSchemaVersion = 1;
   static const defaultLegacyNamespace = '2008';
+  static const testVersionKey = 'testVersion';
+  static const defaultNewInstallVersion = TestVersion.v2025;
 
   static const rightOnceKey = 'rightonce';
   static const rightTwiceKey = 'righttwice';
@@ -51,7 +54,7 @@ class PrefsStorage extends ChangeNotifier {
   late SharedPreferences _prefs;
 
   int _schemaVersion = 0;
-  final String _studyNamespace = defaultLegacyNamespace;
+  TestVersion _testVersion = defaultNewInstallVersion;
 
   late bool _over65Only;
   String? _region;
@@ -66,7 +69,16 @@ class PrefsStorage extends ChangeNotifier {
 
   int get schemaVersion => _schemaVersion;
 
-  String _studyKey(String key) => namespacedKey(_studyNamespace, key);
+  TestVersion get testVersion => _testVersion;
+  set testVersion(final TestVersion value) {
+    if (_testVersion == value) return;
+    _prefs.setString(testVersionKey, value.storageKey);
+    _testVersion = value;
+    _loadStudyState();
+    notifyListeners();
+  }
+
+  String _studyKey(String key) => namespacedKey(_testVersion.storageKey, key);
 
   bool get over65Only => _over65Only;
   set over65Only(final bool value) {
@@ -176,10 +188,17 @@ class PrefsStorage extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     await _migrateIfNeeded();
 
+    _testVersion =
+        TestVersion.fromStorageKey(_readString(testVersionKey)) ??
+        defaultNewInstallVersion;
     _over65Only = _readBool(over65Key) ?? false;
     _region = _readString(regionKey);
     _district = _readString(districtKey);
 
+    _loadStudyState();
+  }
+
+  void _loadStudyState() {
     _starredMap.clear();
     final starredList = _readStringList(_studyKey(starredKey)) ?? [];
     for (var i in starredList) {
@@ -203,9 +222,14 @@ class PrefsStorage extends ChangeNotifier {
   }
 
   Future<void> _migrateToV1() async {
+    var foundLegacyStudyData = false;
     for (final key in legacyStudyKeys) {
-      if (!_prefs.containsKey(key)) continue;
       final targetKey = namespacedKey(defaultLegacyNamespace, key);
+      if (_prefs.containsKey(targetKey)) {
+        foundLegacyStudyData = true;
+      }
+      if (!_prefs.containsKey(key)) continue;
+      foundLegacyStudyData = true;
       if (!_prefs.containsKey(targetKey)) {
         final values = _readStringList(key);
         if (values != null) {
@@ -213,6 +237,10 @@ class PrefsStorage extends ChangeNotifier {
         }
       }
       await _prefs.remove(key);
+    }
+
+    if (foundLegacyStudyData && !_prefs.containsKey(testVersionKey)) {
+      await _prefs.setString(testVersionKey, TestVersion.v2008.storageKey);
     }
 
     final currentRegion = _readString(regionKey);

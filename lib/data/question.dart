@@ -14,7 +14,10 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:uscis_test/data/test_version.dart';
 import 'package:uscis_test/state/prefs.dart';
+
+export 'package:uscis_test/data/test_version.dart';
 
 part 'question.g.dart';
 
@@ -56,8 +59,6 @@ const _personUsKeys = <String>{
   'speaker_house',
 };
 
-enum TestVersion { v2008, v2025 }
-
 class QuestionStorage extends ChangeNotifier {
   final PrefsStorage _prefs;
 
@@ -84,7 +85,8 @@ class QuestionStorage extends ChangeNotifier {
     return districts;
   }
 
-  Map<String, Question> get questions => questionsForVersion(TestVersion.v2008);
+  Map<String, Question> get questions =>
+      questionsForVersion(_prefs.testVersion);
 
   Map<String, Question> questionsForVersion(TestVersion version) {
     final source = version == TestVersion.v2025
@@ -182,7 +184,15 @@ class QuestionStorage extends ChangeNotifier {
     return starredQuestions;
   }
 
-  QuestionStorage(this._prefs);
+  QuestionStorage(this._prefs) {
+    _prefs.addListener(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _prefs.removeListener(notifyListeners);
+    super.dispose();
+  }
 
   bool isStarred(final String qnum) => _prefs.isStarred(qnum);
 

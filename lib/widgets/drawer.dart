@@ -40,6 +40,26 @@ class DrawerMenu extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.blue),
               child: Flag.fromString('us'),
             ),
+            ListTile(
+              title: const Text('Select Test Version'),
+              subtitle: DropdownButton<TestVersion>(
+                isExpanded: true,
+                value: context.watch<PrefsStorage>().testVersion,
+                onChanged: (TestVersion? newValue) {
+                  if (newValue != null) {
+                    context.read<PrefsStorage>().testVersion = newValue;
+                  }
+                },
+                items: TestVersion.values
+                    .map(
+                      (version) => DropdownMenuItem(
+                        value: version,
+                        child: Text(version.displayLabel),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
             SwitchListTile(
               title: const Text('Show only 65+ Questions'),
               value: context.watch<PrefsStorage>().over65Only,

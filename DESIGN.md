@@ -73,3 +73,14 @@ Strict grading is always paired with calm, non-punitive feedback — especially 
 - **Minimal permissions:** `RECORD_AUDIO` is the sole baseline Android permission (using on-device speech recognition). The only optional runtime permission is `POST_NOTIFICATIONS`, requested strictly when a user opts into local study reminders (scheduled with inexact local alarms).
 - **Web/PWA transparency:** Keep the Web/PWA static-only with its own privacy notice explaining that browser Web Speech APIs may send audio to cloud services, highlighting typed input as the private alternative.
 - **Voluntary AI-imagery disclosure:** Include a voluntary in-app credit/disclosure whenever AI-generated imagery is used.
+
+## 5. Civics Test Versioning & 2008 Sunset Policy
+
+- **Active default:** New installs default to the **2025 civics test** (128 questions), which applies to applicants who filed Form N-400 on or after October 20, 2025.
+- **Legacy preservation:** Upgrading installs with existing un-namespaced study data automatically migrate to `2008.*` and remain on the **2008 civics test** (100 questions) until the learner chooses to switch. Progress, working sets, and starred questions are stored separately per test version so switching never mixes state.
+- **2008 sunset criterion:** Retire the 2008 bank only after USCIS publishes an official retirement / Federal Register notice ending eligibility for 2008 interviews, plus a reasonable grace window for remaining applicants.
+- **2008 turndown checklist:**
+  1. Delete `lib/data/2008.json` (and any `2008_es.json` if present) and regenerate `lib/data/question.g.dart`.
+  2. Remove the 2008/2025 version selector and any one-time version upgrade prompt.
+  3. Bump `prefsSchemaVersion` to delete remaining un-namespaced legacy and `2008.*` study keys (switching any remaining 2008 users to 2025), and remove the `v0 → v1` legacy-to-`2008.*` migration and old `"Virgin Islands"` region-key fixup while keeping `prefsSchemaVersion` and `2025.*` namespacing for future schema changes.
+  4. Remove 2008-specific test cases and update documentation.

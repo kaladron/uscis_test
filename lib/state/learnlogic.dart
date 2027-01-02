@@ -25,7 +25,7 @@ class LearnLogic extends ChangeNotifier {
   static const int targetWorkingSetSize = 10;
 
   final PrefsStorage _prefs;
-  final _random = Random();
+  final Random _random;
 
   final Map<String, Question> _questions;
   List<String> _randomizedQuestions;
@@ -51,17 +51,25 @@ class LearnLogic extends ChangeNotifier {
     this._rightTwice,
     this._mastered,
     this._prefs,
+    this._random,
   ) {
     _selectNextQuestion();
   }
 
   /// Initialize local question array
   /// Get from prefs, init and persist if it doesn't exist
-  factory LearnLogic(final BuildContext context) {
-    final prefs = context.read<PrefsStorage>();
-    final questions = Map<String, Question>.from(
-      context.read<QuestionStorage>().questions,
-    );
+  factory LearnLogic(final BuildContext context) => LearnLogic.withDeps(
+    context.read<PrefsStorage>(),
+    context.read<QuestionStorage>(),
+  );
+
+  factory LearnLogic.withDeps(
+    final PrefsStorage prefs,
+    final QuestionStorage storage, {
+    Random? random,
+  }) {
+    final rng = random ?? Random();
+    final questions = Map<String, Question>.from(storage.questions);
     final validKeys = questions.keys.toSet();
 
     final mastered = (prefs.mastered).where(validKeys.contains).toSet();
@@ -94,13 +102,10 @@ class LearnLogic extends ChangeNotifier {
       ...randomizedQuestions,
     };
     final missing = validKeys.where((id) => !tracked.contains(id)).toList()
-      ..shuffle();
+      ..shuffle(rng);
     randomizedQuestions.addAll(missing);
 
-    while (workingSet.length < targetWorkingSetSize &&
-        randomizedQuestions.isNotEmpty) {
-      workingSet.add(randomizedQuestions.removeLast());
-    }
+    _fillWorkingSet(workingSet, randomizedQuestions);
 
     debugPrint('Questions: ${randomizedQuestions.toString()}');
     debugPrint('Working Set: ${workingSet.toString()}');
@@ -125,6 +130,7 @@ class LearnLogic extends ChangeNotifier {
       rightTwice,
       mastered,
       prefs,
+      rng,
     );
   }
 
@@ -167,6 +173,16 @@ class LearnLogic extends ChangeNotifier {
     notifyListeners();
   }
 
+  static void _fillWorkingSet(
+    Set<String> workingSet,
+    List<String> randomizedQuestions,
+  ) {
+    while (workingSet.length < targetWorkingSetSize &&
+        randomizedQuestions.isNotEmpty) {
+      workingSet.add(randomizedQuestions.removeLast());
+    }
+  }
+
   void resetProgress() {
     _mastered.clear();
     _rightOnce.clear();
@@ -174,10 +190,7 @@ class LearnLogic extends ChangeNotifier {
     _workingSet.clear();
     _randomizedQuestions = _questions.keys.toList()..shuffle(_random);
 
-    while (_workingSet.length < targetWorkingSetSize &&
-        _randomizedQuestions.isNotEmpty) {
-      _workingSet.add(_randomizedQuestions.removeLast());
-    }
+    _fillWorkingSet(_workingSet, _randomizedQuestions);
 
     _prefs.mastered = _mastered;
     _prefs.rightOnce = _rightOnce;

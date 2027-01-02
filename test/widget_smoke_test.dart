@@ -101,6 +101,7 @@ void main() {
       ),
     );
 
+    expect(find.text('Review the 2025 exam questions.'), findsOneWidget);
     expect(
       find.textContaining('Officials data as of ${storage.dataDate}'),
       findsOneWidget,
@@ -114,6 +115,12 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byType(DropdownButton<TestVersion>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2008 (100 questions)').last);
+    await tester.pumpAndSettle();
+    expect(prefs.testVersion, TestVersion.v2008);
+
     await tester.tap(find.text('Show only 65+ Questions'));
     await tester.pumpAndSettle();
     expect(prefs.over65Only, isTrue);
@@ -125,6 +132,10 @@ void main() {
 
     expect(prefs.region, 'California');
     expect(prefs.district, storage.districts.first);
+
+    await tester.tapAt(const Offset(750, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Review the 2008 exam questions.'), findsOneWidget);
   });
 
   testWidgets('ViewScreen stars, expands, and builds mailto report link', (

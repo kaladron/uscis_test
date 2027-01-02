@@ -37,7 +37,16 @@ void main() {
       expect(storage.dataDate, matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')));
     });
 
-    test('loads 100 questions with 20 over-65 questions', () {
+    test('defaults to 2025 bank with 128 questions and 20 over-65 items', () {
+      expect(prefs.testVersion, TestVersion.v2025);
+      expect(storage.questions.length, 128);
+
+      prefs.over65Only = true;
+      expect(storage.questions.length, 20);
+    });
+
+    test('2008 bank loads 100 questions with 20 over-65 questions', () {
+      prefs.testVersion = TestVersion.v2008;
       expect(storage.questions.length, 100);
 
       prefs.over65Only = true;
@@ -45,6 +54,7 @@ void main() {
     });
 
     test('has expected capitals including spelling fixes', () {
+      prefs.testVersion = TestVersion.v2008;
       prefs.region = 'Montana';
       expect(storage.questions['44']?.answers, ['Helena']);
 
@@ -53,6 +63,7 @@ void main() {
     });
 
     test('has updated national officials', () {
+      prefs.testVersion = TestVersion.v2008;
       final questions = storage.questions;
       expect(questions['28']?.answers, contains('Donald J. Trump'));
       expect(questions['29']?.answers, contains('JD Vance'));
@@ -65,6 +76,7 @@ void main() {
     test(
       'all 56 regions and every district resolve non-empty official answers',
       () {
+        prefs.testVersion = TestVersion.v2008;
         expect(storage.districts, isEmpty);
         expect(storage.states.length, 56);
 
@@ -102,6 +114,7 @@ void main() {
     );
 
     test('District of Columbia resolves official USCIS non-state answers', () {
+      prefs.testVersion = TestVersion.v2008;
       prefs.region = 'District of Columbia';
       prefs.district = 'Delegate';
       final questions = storage.questions;
@@ -150,6 +163,7 @@ void main() {
     test(
       'all 5 territories resolve governor, capital, delegate, and no senators',
       () {
+        prefs.testVersion = TestVersion.v2008;
         final expected = <String, (String, String, String)>{
           'American Samoa': (
             'Pago Pago',
@@ -213,6 +227,7 @@ void main() {
     );
 
     test('vacant House seats accept natural answers and reject wrong names', () {
+      prefs.testVersion = TestVersion.v2008;
       prefs.region = 'California';
       prefs.district = '34th';
       final rep = storage.questions['23']!;
@@ -242,6 +257,7 @@ void main() {
     });
 
     test('starredQuestions filters safely when over65Only is toggled', () {
+      prefs.testVersion = TestVersion.v2008;
       // Question 1 is not over65; question 6 is over65.
       expect(storage.questions['1']?.over65, isFalse);
       expect(storage.questions['6']?.over65, isTrue);

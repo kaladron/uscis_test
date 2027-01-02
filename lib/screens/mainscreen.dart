@@ -54,10 +54,14 @@ class MainScreen extends StatelessWidget {
                 onTap: () {
                   Navigator.pushNamed(context, ViewScreen.routeName);
                 },
-                child: const ListTile(
-                  leading: Icon(Icons.pageview),
-                  title: Text('Review Questions'),
-                  subtitle: Text('Review the 2008 exam questions.'),
+                child: ListTile(
+                  leading: const Icon(Icons.pageview),
+                  title: const Text('Review Questions'),
+                  subtitle: Text(
+                    'Review the '
+                    '${context.watch<PrefsStorage>().testVersion.yearLabel} '
+                    'exam questions.',
+                  ),
                 ),
               ),
             ),

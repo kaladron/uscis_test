@@ -14,14 +14,30 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uscis_test/data/test_version.dart';
 import 'package:uscis_test/state/prefs.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  group('TestVersion helpers', () {
+    test('maps storage keys, labels, and unknown values', () {
+      expect(TestVersion.v2008.storageKey, '2008');
+      expect(TestVersion.v2025.storageKey, '2025');
+      expect(TestVersion.v2008.yearLabel, '2008');
+      expect(TestVersion.v2025.yearLabel, '2025');
+      expect(TestVersion.v2008.displayLabel, '2008 (100 questions)');
+      expect(TestVersion.v2025.displayLabel, '2025 (128 questions)');
+      expect(TestVersion.fromStorageKey('2008'), TestVersion.v2008);
+      expect(TestVersion.fromStorageKey('2025'), TestVersion.v2025);
+      expect(TestVersion.fromStorageKey('2099'), isNull);
+      expect(TestVersion.fromStorageKey(null), isNull);
+    });
+  });
+
   group('PrefsStorage schema migration', () {
     test(
-      'fresh install sets schema version without creating empty study keys',
+      'fresh install defaults to 2025 without creating empty study keys',
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = PrefsStorage();
@@ -30,9 +46,12 @@ void main() {
         final raw = await SharedPreferences.getInstance();
         expect(prefs.schemaVersion, PrefsStorage.currentSchemaVersion);
         expect(raw.getInt(PrefsStorage.schemaVersionKey), 1);
+        expect(prefs.testVersion, TestVersion.v2025);
+        expect(raw.containsKey(PrefsStorage.testVersionKey), isFalse);
         for (final key in PrefsStorage.legacyStudyKeys) {
           expect(raw.containsKey(key), isFalse);
           expect(raw.containsKey('2008.$key'), isFalse);
+          expect(raw.containsKey('2025.$key'), isFalse);
         }
 
         expect(prefs.over65Only, isFalse);
@@ -48,7 +67,7 @@ void main() {
     );
 
     test(
-      'migrates all legacy keys to 2008.* and renames Virgin Islands',
+      'migrates legacy keys to 2008.*, selects 2008, and renames Virgin Islands',
       () async {
         SharedPreferences.setMockInitialValues({
           PrefsStorage.rightOnceKey: ['1', '2'],
@@ -67,6 +86,8 @@ void main() {
 
         final raw = await SharedPreferences.getInstance();
         expect(prefs.schemaVersion, 1);
+        expect(prefs.testVersion, TestVersion.v2008);
+        expect(raw.getString(PrefsStorage.testVersionKey), '2008');
         expect(raw.getInt(PrefsStorage.schemaVersionKey), 1);
         for (final key in PrefsStorage.legacyStudyKeys) {
           expect(raw.containsKey(key), isFalse, reason: 'Legacy key $key left');
@@ -96,6 +117,7 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({
           PrefsStorage.schemaVersionKey: 1,
+          PrefsStorage.testVersionKey: '2008',
           '2008.mastered': ['42'],
           PrefsStorage.masteredKey: ['99'],
           PrefsStorage.regionKey: 'Virgin Islands',
@@ -105,16 +127,19 @@ void main() {
         await prefs.initState();
 
         expect(prefs.schemaVersion, 1);
+        expect(prefs.testVersion, TestVersion.v2008);
         expect(prefs.mastered, {'42'});
         expect(prefs.region, 'Virgin Islands');
 
         SharedPreferences.setMockInitialValues({
           PrefsStorage.schemaVersionKey: 2,
-          '2008.mastered': ['7'],
+          PrefsStorage.testVersionKey: 'invalid',
+          '2025.mastered': ['7'],
         });
         final newer = PrefsStorage();
         await newer.initState();
         expect(newer.schemaVersion, 2);
+        expect(newer.testVersion, TestVersion.v2025);
         expect(newer.mastered, {'7'});
       },
     );
@@ -135,10 +160,21 @@ void main() {
         final raw = await SharedPreferences.getInstance();
         expect(raw.containsKey(PrefsStorage.masteredKey), isFalse);
         expect(raw.containsKey(PrefsStorage.rightOnceKey), isFalse);
+        expect(prefs.testVersion, TestVersion.v2008);
         expect(prefs.mastered, {'11'});
         expect(prefs.rightOnce, {'33'});
         expect(prefs.workingSet, isNull);
         expect(prefs.region, 'California');
+
+        // MC/DC: existing testVersion is preserved even when legacy data exists.
+        SharedPreferences.setMockInitialValues({
+          '2008.mastered': ['11'],
+          PrefsStorage.testVersionKey: '2025',
+        });
+        final keepExplicit = PrefsStorage();
+        await keepExplicit.initState();
+        expect(keepExplicit.testVersion, TestVersion.v2025);
+        expect(keepExplicit.mastered, isEmpty);
       },
     );
 
@@ -159,6 +195,7 @@ void main() {
 
         final raw = await SharedPreferences.getInstance();
         expect(prefs.schemaVersion, 1);
+        expect(prefs.testVersion, TestVersion.v2008);
         expect(raw.containsKey(PrefsStorage.rightOnceKey), isFalse);
         expect(raw.containsKey('2008.rightonce'), isFalse);
         expect(raw.containsKey(PrefsStorage.starredKey), isFalse);
@@ -171,9 +208,9 @@ void main() {
     );
   });
 
-  group('PrefsStorage setters and notifications', () {
+  group('PrefsStorage setters and version isolation', () {
     test(
-      'persists namespaced keys, nullable fields, and notify flags',
+      'persists namespaced keys under active version and isolates switching',
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = PrefsStorage();
@@ -182,6 +219,13 @@ void main() {
 
         var notifications = 0;
         prefs.addListener(() => notifications++);
+
+        expect(prefs.testVersion, TestVersion.v2025);
+
+        // No-op when assigned the current version.
+        prefs.testVersion = TestVersion.v2025;
+        expect(notifications, 0);
+        expect(raw.containsKey(PrefsStorage.testVersionKey), isFalse);
 
         prefs.over65Only = true;
         expect(prefs.over65Only, isTrue);
@@ -197,21 +241,21 @@ void main() {
         expect(prefs.district, isNull);
 
         prefs.workingSet = {'1', '2'};
-        expect(raw.getStringList('2008.workingset'), ['1', '2']);
+        expect(raw.getStringList('2025.workingset'), ['1', '2']);
         prefs.workingSet = null;
-        expect(raw.containsKey('2008.workingset'), isFalse);
+        expect(raw.containsKey('2025.workingset'), isFalse);
 
         prefs.randomizedQuestions = ['3', '4'];
-        expect(raw.getStringList('2008.randomizedquestions'), ['3', '4']);
+        expect(raw.getStringList('2025.randomizedquestions'), ['3', '4']);
         prefs.randomizedQuestions = null;
-        expect(raw.containsKey('2008.randomizedquestions'), isFalse);
+        expect(raw.containsKey('2025.randomizedquestions'), isFalse);
 
         prefs.rightOnce = {'5'};
         prefs.rightTwice = {'6'};
         prefs.mastered = {'7'};
-        expect(raw.getStringList('2008.rightonce'), ['5']);
-        expect(raw.getStringList('2008.righttwice'), ['6']);
-        expect(raw.getStringList('2008.mastered'), ['7']);
+        expect(raw.getStringList('2025.rightonce'), ['5']);
+        expect(raw.getStringList('2025.righttwice'), ['6']);
+        expect(raw.getStringList('2025.mastered'), ['7']);
 
         final beforeSilent = notifications;
         prefs.saveStudyState(
@@ -223,7 +267,7 @@ void main() {
           notify: false,
         );
         expect(notifications, beforeSilent);
-        expect(raw.getStringList('2008.mastered'), ['14']);
+        expect(raw.getStringList('2025.mastered'), ['14']);
 
         prefs.saveStudyState(
           randomizedQuestions: ['20'],
@@ -234,14 +278,36 @@ void main() {
           notify: true,
         );
         expect(notifications, beforeSilent + 1);
-        expect(raw.getStringList('2008.mastered'), ['24']);
+        expect(raw.getStringList('2025.mastered'), ['24']);
 
         prefs.toggleStar('9');
         expect(prefs.isStarred('9'), isTrue);
-        expect(raw.getStringList('2008.starred'), ['9']);
+        expect(raw.getStringList('2025.starred'), ['9']);
+
+        // Switching to 2008 isolates all study state and notifies listeners.
+        final beforeSwitch = notifications;
+        prefs.testVersion = TestVersion.v2008;
+        expect(notifications, beforeSwitch + 1);
+        expect(raw.getString(PrefsStorage.testVersionKey), '2008');
+        expect(prefs.workingSet, isNull);
+        expect(prefs.randomizedQuestions, isNull);
+        expect(prefs.rightOnce, isEmpty);
+        expect(prefs.rightTwice, isEmpty);
+        expect(prefs.mastered, isEmpty);
+        expect(prefs.starredList, isEmpty);
+
+        prefs.mastered = {'100'};
+        prefs.toggleStar('1');
+        expect(raw.getStringList('2008.mastered'), ['100']);
+        expect(raw.getStringList('2008.starred'), ['1']);
+
+        // Switching back to 2025 restores exact 2025 state untouched.
+        prefs.testVersion = TestVersion.v2025;
+        expect(prefs.mastered, {'24'});
+        expect(prefs.starredList, ['9']);
         prefs.toggleStar('9');
         expect(prefs.isStarred('9'), isFalse);
-        expect(raw.getStringList('2008.starred'), isEmpty);
+        expect(raw.getStringList('2025.starred'), isEmpty);
       },
     );
   });
