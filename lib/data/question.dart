@@ -14,9 +14,11 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:uscis_test/data/district_sort.dart';
 import 'package:uscis_test/data/test_version.dart';
 import 'package:uscis_test/state/prefs.dart';
 
+export 'package:uscis_test/data/district_sort.dart';
 export 'package:uscis_test/data/test_version.dart';
 
 part 'question.g.dart';
@@ -82,6 +84,7 @@ class QuestionStorage extends ChangeNotifier {
 
   List<String> get districts {
     var districts = _representatives[_prefs.region]?.keys.toList() ?? [];
+    districts.sort(compareDistricts);
     return districts;
   }
 

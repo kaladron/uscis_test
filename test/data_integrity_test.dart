@@ -454,5 +454,38 @@ void main() {
       expect(q117.answers.length, 25);
       expect(q117.answers.any((a) => a.contains('bia.gov')), isFalse);
     });
+
+    test('compareDistricts sorts numerically with deterministic ties', () {
+      final unsorted = ['10th', '2nd', '1st', '20th', '19th', '9th'];
+      unsorted.sort(compareDistricts);
+      expect(unsorted, ['1st', '2nd', '9th', '10th', '19th', '20th']);
+
+      expect(compareDistricts('1st', '1st A'), lessThan(0));
+      expect(compareDistricts('1st', '1st'), 0);
+
+      expect(compareDistricts('1st', 'At Large'), lessThan(0));
+      expect(compareDistricts('At Large', '1st'), greaterThan(0));
+
+      expect(compareDistricts('At Large', 'Delegate'), lessThan(0));
+    });
+
+    test('QuestionStorage.districts returns natural numeric order', () {
+      prefs.region = 'California';
+      final ca = storage.districts;
+      expect(ca.first, '1st');
+      expect(ca[1], '2nd');
+      expect(ca[8], '9th');
+      expect(ca[9], '10th');
+      expect(ca[18], '19th');
+      expect(ca[19], '20th');
+      expect(ca.last, '52nd');
+
+      for (final region in storage.states) {
+        prefs.region = region;
+        final actual = storage.districts;
+        final expected = [...actual]..sort(compareDistricts);
+        expect(actual, expected, reason: region);
+      }
+    });
   });
 }

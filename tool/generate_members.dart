@@ -19,6 +19,7 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
+import 'package:uscis_test/data/district_sort.dart';
 import 'package:xml/xml.dart';
 
 import 'data_meta.dart';
@@ -118,7 +119,7 @@ void main(List<String> args) async {
     );
   }
   for (final members in states.values) {
-    members.sort((a, b) => a.district.compareTo(b.district));
+    members.sort((a, b) => compareDistricts(a.district, b.district));
   }
 
   final encoded = const JsonEncoder.withIndent('  ').convert(states);
