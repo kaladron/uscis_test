@@ -269,5 +269,174 @@ void main() {
       });
       expect(extraOnly.allAnswers, ['Alt (hint)', 'Alt ']);
     });
+
+    test('2025 bank loads 128 contiguous questions and 20 over-65 items', () {
+      final all = storage.questionsForVersion(TestVersion.v2025);
+      expect(all.length, 128);
+      for (var i = 1; i <= 128; i++) {
+        expect(all.containsKey('$i'), isTrue, reason: 'Missing 2025 Q$i');
+        expect(all['$i']!.question.endsWith('*'), isFalse);
+      }
+
+      prefs.over65Only = true;
+      final over65 = storage.questionsForVersion(TestVersion.v2025);
+      expect(over65.length, 20);
+      expect(over65.keys.toList(), [
+        '2',
+        '7',
+        '12',
+        '20',
+        '30',
+        '36',
+        '38',
+        '39',
+        '44',
+        '52',
+        '61',
+        '66',
+        '74',
+        '78',
+        '86',
+        '94',
+        '113',
+        '115',
+        '121',
+        '126',
+      ]);
+    });
+
+    test('2025 dynamic national officials resolve with proper-name flag', () {
+      final questions = storage.questionsForVersion(TestVersion.v2025);
+      expect(questions['30']?.answers, contains('Mike Johnson'));
+      expect(questions['38']?.answers, contains('Donald J. Trump'));
+      expect(questions['39']?.answers, contains('JD Vance'));
+      expect(questions['57']?.answers, contains('John Roberts'));
+
+      for (final qid in ['30', '38', '39', '57']) {
+        expect(
+          questions[qid]!.isProperNameQuestion,
+          isTrue,
+          reason: 'Expected proper-name flag on 2025 Q$qid',
+        );
+      }
+      expect(questions['53']?.answers, ['Nine (9)']);
+      expect(questions['53']?.isProperNameQuestion, isFalse);
+    });
+
+    test('2025 bank resolves all 56 regions, districts, D.C., territories, '
+        'and vacant seats', () {
+      for (final region in storage.states) {
+        prefs.region = region;
+        for (final district in storage.districts) {
+          prefs.district = district;
+          final questions = storage.questionsForVersion(TestVersion.v2025);
+          for (final qid in ['23', '29', '61', '62']) {
+            final answers = questions[qid]?.answers ?? [];
+            expect(
+              answers.isNotEmpty && answers.first.isNotEmpty,
+              isTrue,
+              reason: 'Missing 2025 Q$qid for $region ($district)',
+            );
+            for (final answer in answers) {
+              expect(
+                answer.contains('Ã'),
+                isFalse,
+                reason: 'UTF-8 mojibake in 2025 Q$qid for $region: $answer',
+              );
+            }
+          }
+        }
+      }
+
+      prefs.region = 'District of Columbia';
+      prefs.district = 'Delegate';
+      final dc = storage.questionsForVersion(TestVersion.v2025);
+      expect(dc['23']?.answers, ['D.C. has no U.S. Senators']);
+      expect(dc['61']?.answers, ['D.C. does not have a Governor']);
+      expect(dc['62']?.answers, [
+        'D.C. is not a state and does not have a capital',
+      ]);
+
+      prefs.region = 'California';
+      prefs.district = '34th';
+      final vacantRep = storage.questionsForVersion(TestVersion.v2025)['29']!;
+      expect(
+        QuestionChecker(vacantRep).checkAnswer('vacant'),
+        QuestionStatus.correctOnce,
+      );
+    });
+
+    test('2025 multi-answer and edge-case questions grade strictly', () {
+      final questions = storage.questionsForVersion(TestVersion.v2025);
+
+      expect(questions['10']?.mustAnswer, 2);
+      expect(questions['19']?.mustAnswer, 2);
+      expect(questions['48']?.mustAnswer, 2);
+      expect(questions['65']?.mustAnswer, 3);
+      expect(questions['67']?.mustAnswer, 2);
+      expect(questions['69']?.mustAnswer, 2);
+      expect(questions['81']?.mustAnswer, 5);
+      expect(questions['126']?.mustAnswer, 3);
+
+      // Q16 accepts three branches in any order.
+      final q16 = questions['16']!;
+      expect(
+        QuestionChecker(
+          q16,
+        ).checkAnswer('Judicial, executive, and legislative'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q16).checkAnswer('The courts, Congress, and president'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q16).checkAnswer('Executive and judicial'),
+        QuestionStatus.incorrect,
+      );
+
+      // Q19 requires both parts of Congress.
+      final q19 = questions['19']!;
+      expect(
+        QuestionChecker(q19).checkAnswer('Senate'),
+        QuestionStatus.moreNeeded,
+      );
+      expect(
+        QuestionChecker(q19).checkAnswer('Senate and House'),
+        QuestionStatus.correctOnce,
+      );
+
+      // Q48 deduplicates Attorney General and accepts both War and Defense.
+      final q48 = questions['48']!;
+      expect(q48.answers.where((a) => a == 'Attorney General').length, 1);
+      expect(
+        QuestionChecker(
+          q48,
+        ).checkAnswer('Secretary of War, Secretary of State'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(
+          q48,
+        ).checkAnswer('Secretary of Defense, Attorney General'),
+        QuestionStatus.correctOnce,
+      );
+
+      // Q93 accepts both Antietam and Sharpsburg separately.
+      final q93 = questions['93']!;
+      expect(
+        QuestionChecker(q93).checkAnswer('Battle of Antietam'),
+        QuestionStatus.correctOnce,
+      );
+      expect(
+        QuestionChecker(q93).checkAnswer('Sharpsburg'),
+        QuestionStatus.correctOnce,
+      );
+
+      // Q117 lists 25 official tribes without the bia.gov footer line.
+      final q117 = questions['117']!;
+      expect(q117.answers.length, 25);
+      expect(q117.answers.any((a) => a.contains('bia.gov')), isFalse);
+    });
   });
 }

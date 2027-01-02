@@ -27,6 +27,9 @@ Map get _usAnswersRaw => _$_usAnswersRawJsonLiteral;
 @JsonLiteral('2008.json', asConst: true)
 Map get _answersRaw => _$_answersRawJsonLiteral;
 
+@JsonLiteral('2025.json', asConst: true)
+Map get _answers2025Raw => _$_answers2025RawJsonLiteral;
+
 @JsonLiteral('governors.json', asConst: true)
 Map<String, Map<String, String>> get _governorsAnswersRaw =>
     _$_governorsAnswersRawJsonLiteral;
@@ -53,10 +56,13 @@ const _personUsKeys = <String>{
   'speaker_house',
 };
 
+enum TestVersion { v2008, v2025 }
+
 class QuestionStorage extends ChangeNotifier {
   final PrefsStorage _prefs;
 
-  final Map<String, Question> _questions = {};
+  final Map<String, Question> _questions2008 = {};
+  final Map<String, Question> _questions2025 = {};
   final Map<String, UsAnswer> _usAnswers = {};
   final Map<String, String> _capitals = {};
   final Map<String, ElectedPerson> _governors = {};
@@ -78,10 +84,15 @@ class QuestionStorage extends ChangeNotifier {
     return districts;
   }
 
-  Map<String, Question> get questions {
-    var questions = <String, Question>{};
+  Map<String, Question> get questions => questionsForVersion(TestVersion.v2008);
 
-    _questions.forEach((number, question) {
+  Map<String, Question> questionsForVersion(TestVersion version) {
+    final source = version == TestVersion.v2025
+        ? _questions2025
+        : _questions2008;
+    final questions = <String, Question>{};
+
+    source.forEach((number, question) {
       if (_prefs.over65Only == true && !question.over65) return;
 
       final (answers, extraAnswers) = _resolveAnswers(question);
@@ -186,9 +197,14 @@ class QuestionStorage extends ChangeNotifier {
       _usAnswers[key] = UsAnswer.fromJson(key, value);
     });
 
-    _questions.clear();
+    _questions2008.clear();
     _answersRaw.forEach((key, value) {
-      _questions[key] = Question.fromJson(key, value);
+      _questions2008[key] = Question.fromJson(key, value);
+    });
+
+    _questions2025.clear();
+    _answers2025Raw.forEach((key, value) {
+      _questions2025[key] = Question.fromJson(key, value);
     });
 
     _capitals.clear();
