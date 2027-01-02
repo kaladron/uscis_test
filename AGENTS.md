@@ -28,7 +28,7 @@ Guidance for humans and coding agents working on `uscis_test`.
 - `lib/widgets/` — reusable UI widgets (`drawer.dart`).
 - `test/` — unit, data-integrity, and widget tests.
 - `tool/` — data-generator scripts (`generate_governors.dart`, `generate_senators.dart`, `generate_members.dart`) and quality/release tools (`check_complexity.dart`, `check_coverage.dart`, `extract_release_notes.dart`).
-- `android/`, `.github/workflows/` — Android build and CI/deploy workflows.
+- `android/`, `.github/workflows/` — Android build, Play Store metadata (`android/app/src/main/play/`), and CI/deploy workflows.
 
 ## 4. Development, Codegen & Verification Commands
 
@@ -90,7 +90,7 @@ Before cutting any release to the Play Store (or Production Web):
 - [ ] Verify `lib/data/us.json` against <https://www.uscis.gov/citizenship/testupdates> (President, Vice President, President's party, Speaker of the House, Chief Justice, Supreme Court justice count, and any dynamic answers).
 - [ ] Run `tool/generate_governors.dart`, `tool/generate_senators.dart`, and `tool/generate_members.dart`; eyeball all JSON diffs; run `dart run build_runner build`.
 - [ ] Check USCIS Federal Register notices for civics test updates or 2008 sunset eligibility.
-- [ ] Update release notes, store listing copy, screenshots, icons/feature graphic, and any voluntary AI-imagery credit.
+- [ ] Update release notes, store listing copy (`android/app/src/main/play/listings/en-US/`), screenshots, icons/feature graphic, and any voluntary AI-imagery credit.
 - [ ] Review Play Console **Android Vitals** (crashes/ANRs) and verify **Data Safety** declarations match actual permissions and offline behavior.
 - [ ] Validate concise plain-text Play Store "What's New" notes (`<= 500` chars) with `dart run tool/extract_release_notes.dart`.
 - [ ] Confirm `release/X.Y` branch and `vX.Y.Z` tag follow [RELEASING.md](RELEASING.md) (do not rename `deploy.yml` without updating the `versionCode` floor).

@@ -366,8 +366,8 @@ void main() {
       // empty, duplicate, and digit-bearing alternates.
       expect(
         QuestionChecker(questions['95']!).checkTranscript(
-          'new pork',
-          alternates: ['', 'new pork', '1787', 'liberty island'],
+          'totally wrong',
+          alternates: ['', 'totally wrong', '1787', 'liberty island'],
         ),
         QuestionStatus.correctOnce,
       );

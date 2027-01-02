@@ -5,7 +5,7 @@ tool/*.xml
 coverage/
 
 # Generated Play Store release notes (created by CI from GitHub Release body)
-whatsNewDirectory/
+android/app/src/main/play/release-notes/
 
 # Miscellaneous
 *.class

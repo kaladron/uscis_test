@@ -1,0 +1,31 @@
+Prepare for the U.S. Naturalization Civics Test with an independent, open-source, ad-free study app built for real oral recall — no ads, no accounts, and no tracking.
+
+DISCLAIMER
+This app is an independent study tool and is not affiliated with, endorsed by, or representing U.S. Citizenship and Immigration Services (USCIS) or the U.S. government.
+
+SUPPORTS BOTH OFFICIAL CIVICS TESTS
+- 2025 Civics Test (128 official questions) for applicants who filed Form N-400 on or after October 20, 2025
+- 2008 Civics Test (100 official questions) for earlier filers
+- Optional 65/20 mode for eligible applicants on both test versions
+- Separate saved progress for each test version so switching never mixes your mastery state
+
+TWO FOCUSED STUDY MODES
+- Review Questions: Browse the official questions and answers, star items to revisit quickly, and listen to spoken prompts.
+- Practice Drills: Answer out loud using speech recognition to practice the way the real oral interview works, or use the typed-answer fallback in quiet environments. Each question is mastered after three correct answers in a row.
+
+STRICT ORAL GRADING
+Answers are graded strictly against official USCIS phrasing so you build clear, unambiguous, examiner-proof recall rather than false confidence from lenient multiple-choice guessing.
+
+PERSONALIZED FOR YOUR LOCATION
+Select your state, D.C., or U.S. territory and congressional district to study your current Governor, U.S. Senators, U.S. Representative, and capital across all 56 jurisdictions. An in-app freshness date shows when officials data was last verified, alongside a quick link to confirm your district on house.gov.
+
+PRIVACY & TRANSPARENCY
+- Ad-free, open-source, and no account required
+- No analytics or tracking built into the app
+- Location preferences stay on your device
+
+OFFICIAL GOVERNMENT SOURCES
+- USCIS Citizenship Resource Center: https://www.uscis.gov/citizenship/find-study-materials-and-resources
+- USCIS Test Updates: https://www.uscis.gov/citizenship/testupdates
+- U.S. House of Representatives: https://clerk.house.gov
+- U.S. Senate: https://www.senate.gov

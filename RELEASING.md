@@ -20,7 +20,7 @@ Google Play requires plain-text release notes of **at most 500 characters** per 
 
 When publishing a GitHub Release:
 
-- **Short release (<= 500 characters):** Write the plain-text summary directly as the GitHub Release body. CI uses the entire trimmed body verbatim for Play Store `whatsnew-en-US`.
+- **Short release (<= 500 characters):** Write the plain-text summary directly as the GitHub Release body. CI uses the entire trimmed body verbatim for Play Store `android/app/src/main/play/release-notes/en-US/default.txt`.
 - **Longer release (> 500 characters):** Write full contributor-facing notes as usual, and wrap the concise user-facing Play Store summary between HTML comment markers:
 
   ```markdown
@@ -58,7 +58,7 @@ dart run tool/extract_release_notes.dart < release_notes.md
    gh release create vX.Y.Z --target release/X.Y --title "vX.Y.Z" --notes-file release_notes.md
    ```
 
-4. Publishing the release triggers `.github/workflows/deploy.yml`, which verifies formatting, analysis, complexity, and tests, generates `whatsNewDirectory/whatsnew-en-US`, builds the signed `.aab`, and uploads it to the Play Store **`internal`** track.
+4. Publishing the release triggers `.github/workflows/deploy.yml`, which verifies formatting, analysis, complexity, and tests, generates `android/app/src/main/play/release-notes/en-US/default.txt`, builds the signed `.aab`, and uses Gradle Play Publisher (`com.github.triplet.play`) with `ANDROID_PUBLISHER_CREDENTIALS` to publish the `.aab`, release notes, and store listing files from `android/app/src/main/play/listings/en-US/` to the Play Store **`internal`** track.
 5. Install the build from Play Store **`internal`**, run your on-device smoke checks (including first-tap microphone permission, freshness notice, and `mailto:` reporting), and promote it to **both Production and Open testing** in Play Console so the active Open testing track stays in sync.
 
 ## 5. Patching an Active Release Branch (`X.Y.(Z+1)`)
@@ -81,4 +81,4 @@ When officials data or an urgent fix must ship before `main` is ready for the ne
 
 ## 6. Ad-Hoc Internal Test Builds
 
-To upload a test build to Play Store `internal` without creating a GitHub Release or tag, trigger **Actions → Deploy to Play Store → Run workflow** (`workflow_dispatch`) from any branch with a `version_name` (e.g., `1.2.0-rc.1`) and optional `whats_new` text.
+To upload a test build to Play Store `internal` without creating a GitHub Release or tag, trigger **Actions → Deploy to Play Store → Run workflow** (`workflow_dispatch`) from any branch with a `version_name` (e.g., `1.2.0-rc.1`), optional `whats_new` text, and optional `publish_listing` toggle (defaults to `false`) to also sync `android/app/src/main/play/listings/en-US/`.

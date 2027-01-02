@@ -1,3 +1,4 @@
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.io.FileInputStream
 import java.util.Properties
 
@@ -6,6 +7,7 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.github.triplet.play")
 }
 
 // Load keystore properties
@@ -69,4 +71,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+play {
+    // Disable publishing tasks when credentials are absent (local dev and PR CI).
+    enabled.set(!System.getenv("ANDROID_PUBLISHER_CREDENTIALS").isNullOrBlank())
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    releaseStatus.set(ReleaseStatus.COMPLETED)
+    val playArtifactDir = project.findProperty("playArtifactDir") as? String
+    if (!playArtifactDir.isNullOrBlank()) {
+        artifactDir.set(file(playArtifactDir))
+    }
 }

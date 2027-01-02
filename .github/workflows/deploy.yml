@@ -16,6 +16,11 @@ on:
         required: false
         default: 'Internal test build.'
         type: string
+      publish_listing:
+        description: 'Also publish Play Store listing copy from android/app/src/main/play/listings/'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -99,7 +104,7 @@ jobs:
           fi
 
           printf '%s' "$NOTES_INPUT" | dart run tool/extract_release_notes.dart \
-            --output whatsNewDirectory/whatsnew-en-US
+            --output android/app/src/main/play/release-notes/en-US/default.txt
 
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$RUN_NUMBER" >> "$GITHUB_ENV"
@@ -121,17 +126,22 @@ jobs:
             --build-number="$VERSION_CODE" \
             --dart-define="APP_VERSION=$VERSION_NAME"
 
+      - name: Deploy to Internal
+        working-directory: android
+        env:
+          ANDROID_PUBLISHER_CREDENTIALS: ${{ secrets.SERVICE_ACCOUNT_JSON }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH_LISTING: ${{ github.event.inputs.publish_listing }}
+        run: |
+          TASKS=":app:publishReleaseBundle"
+          if [ "$EVENT_NAME" = "release" ] || [ "$PUBLISH_LISTING" = "true" ]; then
+            TASKS="$TASKS :app:publishReleaseListing"
+          fi
+          ./gradlew $TASKS \
+            -PplayArtifactDir="$GITHUB_WORKSPACE/build/app/outputs/bundle/release"
+
       - name: Clean up keystore
         if: always()
         run: |
           rm -f android/app/upload-keystore.jks
           rm -f android/key.properties
-
-      - name: Deploy to Internal
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.SERVICE_ACCOUNT_JSON }}
-          packageName: com.raspberryginger.uscis_test
-          releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          tracks: internal
-          whatsNewDirectory: whatsNewDirectory/
